@@ -24,7 +24,9 @@
    "language": "English",
    "thumb": null,
    "art": "STAR QUEST",
-   "img": "/assets/img/proj-star-quest.webp"
+   "img": "/assets/img/proj-star-quest.webp",
+   "discord": "https://discord.gg/yrS23FYuY8",
+   "community": "Kuro Labs"
   },
   {
    "slug": "dragons-and-ladders",
@@ -36,7 +38,9 @@
    "language": "English",
    "thumb": null,
    "art": "DRAGONS & LADDERS",
-   "img": "/assets/img/proj-dragons-and-ladders.webp"
+   "img": "/assets/img/proj-dragons-and-ladders.webp",
+   "discord": "https://discord.gg/yrS23FYuY8",
+   "community": "Kuro Labs"
   },
   {
    "slug": "monkey-paw",
@@ -47,7 +51,9 @@
    "players": "3–10",
    "language": "Czech / English",
    "thumb": null,
-   "art": "MAKE A WISH."
+   "art": "MAKE A WISH.",
+   "discord": "https://discord.gg/yrS23FYuY8",
+   "community": "Kuro Labs"
   },
   {
    "slug": "dungeon-of-serenity",
@@ -58,7 +64,9 @@
    "players": "1",
    "language": "English",
    "thumb": null,
-   "art": "DESCEND."
+   "art": "DESCEND.",
+   "discord": "https://discord.gg/yrS23FYuY8",
+   "community": "Kuro Labs"
   }
  ]
 }
