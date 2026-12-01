@@ -15,6 +15,10 @@ module.exports = {
   ACCOUNTS_OPEN: true,
 
   CONTACT_EMAIL: 'Kuro701@seznam.cz',
+  // The official Kuro Labs Discord. One place so the footer, the contact page and the games
+  // all point at the same invite — this is a permanent invite, not a 7-day one.
+  DISCORD_INVITE: 'https://discord.gg/yrS23FYuY8',
+  DISCORD_NAME: 'KuroLabs Community',
   OPERATOR: 'Jiří Fikejs, Zvole – Černíky, 252 45, Czech Republic',
 
   // Games that may keep a save, stats and a leaderboard on the server. The kids' game (Star Quest) is deliberately NOT here.
