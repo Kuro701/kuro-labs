@@ -333,6 +333,55 @@
       "video": "/assets/video/linx-moonbound-moth-lantern-showcase.mp4",
       "buy": "https://rajcu.gumroad.com/l/linx-moonbound-moth-lantern",
       "buy2": null
+    },
+    {
+      "slug": "throwable-tomatoes",
+      "name": "Throwable Tomatoes",
+      "price": "$4",
+      "tag": "PCVR · Windows",
+      "short": "Spawn a basket of tomatoes, grab one and throw it with a real VR swing. Walls and floors keep the splat.",
+      "long": "Throwable Tomatoes spawns a basket of tomatoes from your avatar's Expressions wheel. Keep it hovering beside you or lock it in place, then grab a tomato and throw it with a real hand-motion swing — the throw carries gravity, so aim matters. A hit on a detectable floor or wall makes a burst and leaves a splat behind; up to five splats stay for 30 seconds each. Includes a side-hovering basket with world lock, floor and wall splatter, custom Expressions icons, desktop menu controls, a Unity prefab and a setup guide. It is small: 6,730 triangles across the basket, tomato, burst and every splat mesh, and a 0.44 MB download. Alongside the usual VRChat SDK and VRCFury you also need VRLabs Rigidbody Throw and VRLabs Instancer — install Rigidbody Throw through Creator Companion and check Instancer is already in the same avatar project before importing, or the prefab will not work. Personal use only: edit it and upload it on your own avatars, but sharing, reselling, distributing modified copies or including it in avatars or asset packs for sale needs permission. Avatar not included.",
+      "specs": [
+        [
+          "Platforms",
+          "PCVR / Windows only — no standalone Quest or Android"
+        ],
+        [
+          "Throwing",
+          "Hand-motion swing with gravity · 5 raycasts for floor and wall detection"
+        ],
+        [
+          "Splats",
+          "Burst on impact · up to 5 splats, 30 seconds each"
+        ],
+        [
+          "Basket",
+          "Side-hovering with world lock · about 31 × 14 × 25 cm filled, at prefab scale"
+        ],
+        [
+          "Stats",
+          "6,730 triangles · 9 renderers · 4 materials · 40 synced parameter bits"
+        ],
+        [
+          "Download",
+          "0.44 MB ZIP · about 2.4 MB imported, before dependencies"
+        ],
+        [
+          "Requires",
+          "VRChat SDK Avatars, VRCFury, VRLabs Rigidbody Throw and VRLabs Instancer, plus a humanoid avatar"
+        ],
+        [
+          "Tested with",
+          "Unity 2022.3.22f1"
+        ],
+        [
+          "License",
+          "Personal avatar use; editing allowed; no redistribution or resale"
+        ]
+      ],
+      "img": "/assets/img/throwable-tomatoes-poster.jpg",
+      "buy": "https://rajcu.gumroad.com/l/throwable-tomatoes",
+      "buy2": null
     }
   ]
 }
