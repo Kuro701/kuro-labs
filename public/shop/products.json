@@ -173,7 +173,7 @@
     {
       "slug": "seraph-wings",
       "name": "Seraph Wings",
-      "price": "$15",
+      "price": "€15",
       "tag": "PCVR · Windows",
       "short": "Six articulated wings with living movement, poses, colour control and watchful eyes for your PCVR avatar.",
       "long": "Seraph Wings gives your avatar six enormous articulated wings with textured feathers, silver framing, gold accents and six watchful eyes. The wings move on their own — idle motion with occasional casual gestures, directional banking, jumping and airborne transitions, plus takeoff, hovering and landing responses for avatars running GoGoLoco. Staged Reveal and Dismiss sequences open and close them. Pose them yourself with Compact, Resting, Fully Spread, Sleep and Protective Wrap presets, left and right display poses, and manual fold/spread, lift/lower and forward/back controls for each pair; the upper, middle and lower pairs can be shown or hidden individually. Colours are fully adjustable: separate RGB and hue for feathers, frame, trim and irises, brightness and iris glow, Angelic, Fallen, Lunar and Solar presets, and adjustable rainbow modes for wings, eyes or both. The eyes gaze and blink automatically, and a focus joystick aims all of them together — shared-direction aiming, not tracking of people or world targets. Reset Pose and Reset Colors return everything to the default white, silver and gold. Includes a configured Unity prefab, rigged meshes, materials, textures, animations, organized expression menus with 54 custom icons, an editor setup and fitting tool, and both a quickstart and a detailed offline installation guide. Avatar, body, clothing and Blender source file are not included. This is a substantial accessory: expect a Very Poor performance rank, and check your avatar's upload headroom before buying — the wings added roughly 166.78 MiB of uncompressed build data in our measured test, which is separate from the ~27.8 MiB compressed download.",
@@ -227,7 +227,7 @@
     {
       "slug": "bottle-of-light",
       "name": "Bottle of Light",
-      "price": "$10",
+      "price": "€5",
       "tag": "PCVR · Windows",
       "short": "A wearable bottle of light. Sweep the colour from white through yellow to red from your avatar menu.",
       "long": "Bottle of Light v1.14 by Galvandus. Carry a little light with you in PC VRChat. Adjust light intensity and sweep the colour from white through yellow to red from your avatar menu. The light works with the stopper open or closed. Choose from four configurable attachment positions with independent sizing, and customize the cork, metal, glass and effects tints in Unity. Includes the Unity package, an installation guide and technical stats. Requires VRChat SDK Avatars, VRCFury and Poiyomi Toon (not included). Final VRChat performance rank depends on your complete avatar, so budget using the higher figures listed. Use on your own private and public VRChat avatars is allowed; resale of the asset or its parts is prohibited.",
@@ -265,7 +265,7 @@
     {
       "slug": "bottle-of-party-essence",
       "name": "Bottle of Party Essence",
-      "price": "$10",
+      "price": "€5",
       "tag": "PCVR · Windows",
       "short": "A wearable bottle with a glowing helix that reacts to music in AudioLink worlds.",
       "long": "Bottle of Party Essence v1.13 by Galvandus. A wearable bottle with a glowing helix and adjustable hues. The effects respond to music in AudioLink-enabled worlds, and basic setup works without installing the full AudioLink package. Set up four attachment positions and customize the cork, metal, glass and effects tints in Unity. Includes the Unity package, an installation guide and technical stats. Requires VRChat SDK Avatars, VRCFury and Poiyomi Toon (not included). Final VRChat performance rank depends on your complete avatar, so budget using the higher figures listed. Use on your own private and public VRChat avatars is allowed; resale of the asset or its parts is prohibited.",
@@ -303,7 +303,7 @@
     {
       "slug": "moonbound-moth-lantern",
       "name": "Moonbound Moth Lantern",
-      "price": "$10",
+      "price": "€5",
       "tag": "PCVR · Windows",
       "short": "Release a moth, let it perch on your finger, or send it home to the lantern.",
       "long": "Moonbound Moth Lantern v1.4 by Galvandus. Release a moth, let it perch on your finger, or send it home to the lantern. The lantern can also cast real-time light with adjustable strength and range; enabling shadows adds rendering cost. Includes the Unity package, an installation guide, technical stats, images and a showcase video. Requires VRChat SDK Avatars, VRCFury and Poiyomi Toon 10 (not included). Final VRChat performance rank depends on your complete avatar.",
@@ -337,7 +337,7 @@
     {
       "slug": "throwable-tomatoes",
       "name": "Throwable Tomatoes",
-      "price": "$4",
+      "price": "€4",
       "tag": "PCVR · Windows",
       "short": "Spawn a basket of tomatoes, grab one and throw it with a real VR swing. Walls and floors keep the splat.",
       "long": "Throwable Tomatoes spawns a basket of tomatoes from your avatar's Expressions wheel. Keep it hovering beside you or lock it in place, then grab a tomato and throw it with a real hand-motion swing — the throw carries gravity, so aim matters. A hit on a detectable floor or wall makes a burst and leaves a splat behind; up to five splats stay for 30 seconds each. Includes a side-hovering basket with world lock, floor and wall splatter, custom Expressions icons, desktop menu controls, a Unity prefab and a setup guide. It is small: 6,730 triangles across the basket, tomato, burst and every splat mesh, and a 0.44 MB download. Alongside the usual VRChat SDK and VRCFury you also need VRLabs Rigidbody Throw and VRLabs Instancer — install Rigidbody Throw through Creator Companion and check Instancer is already in the same avatar project before importing, or the prefab will not work. Personal use only: edit it and upload it on your own avatars, but sharing, reselling, distributing modified copies or including it in avatars or asset packs for sale needs permission. Avatar not included.",
