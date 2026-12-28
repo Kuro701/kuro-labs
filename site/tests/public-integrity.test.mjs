@@ -56,13 +56,13 @@ assert.deepEqual(failures, [], failures.join('\n'));
 for (const file of ['index.html', 'about/index.html', 'games/index.html', 'projects/index.html', 'shop/index.html', 'commissions/index.html', 'contact/index.html', 'account/index.html', 'admin/index.html', 'leaderboard/index.html', 'rules/index.html', 'privacy/index.html']) {
   const html = fs.readFileSync(path.join(publicDir, file), 'utf8');
   assert.match(html, /id="kl-account"/, `${file}: missing account mount`);
-  assert.match(html, /purple\.css/, `${file}: missing redesign stylesheet`);
+  assert.match(html, /studio\.css/, `${file}: missing redesign stylesheet`);
 }
 assert.match(fs.readFileSync(path.join(publicDir, 'account/index.html'), 'utf8'), /id="kl-account-page"/);
 assert.match(fs.readFileSync(path.join(publicDir, 'admin/index.html'), 'utf8'), /id="kl-admin-page"/);
 assert.match(fs.readFileSync(path.join(publicDir, 'leaderboard/index.html'), 'utf8'), /id="kl-leaderboard-page"/);
 
 const shop = fs.readFileSync(path.join(publicDir, 'shop/index.html'), 'utf8');
-for (const slug of ['crescent-rose-pcvr', 'Aesthetic-gift-basket', 'predator-nanomask']) assert.ok(shop.includes(`data-sold-slug="${slug}"`), `missing shop sales key ${slug}`);
+for (const slug of JSON.parse(fs.readFileSync(path.join(publicDir, 'shop/products.json'), 'utf8')).products.filter(p=>p.buy).map(p=>new URL(p.buy).pathname.split('/l/')[1])) assert.ok(shop.includes(`data-sold-slug="${slug}"`), `missing shop sales key ${slug}`);
 
 console.log(`PASS: ${expectedRoutes.length} routes, ${htmlFiles.length} HTML files, local references, mounts and sales keys.`);

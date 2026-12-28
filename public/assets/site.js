@@ -2,7 +2,10 @@
 const root=document.getElementById('kl-techno');if(!root)return;
 root.classList.add('kl-enhanced');
 const menu=root.querySelector('.kl-menu-toggle'),nav=root.querySelector('.kl-nav');
-function close(){nav.classList.remove('kl-open');menu.setAttribute('aria-expanded','false');menu.textContent='Menu +';}
+const studio=nav.querySelector('.studio-menu');
+document.addEventListener('click',e=>{if(studio&&!studio.contains(e.target))studio.open=false});
+nav.addEventListener('keydown',e=>{if(e.key==='Escape'&&studio?.open){e.stopPropagation();studio.open=false;studio.querySelector('summary').focus()}});
+function close(){if(studio)studio.open=false;nav.classList.remove('kl-open');menu.setAttribute('aria-expanded','false');menu.textContent='Menu +';}
 menu.addEventListener('click',()=>{const open=menu.getAttribute('aria-expanded')!=='true';nav.classList.toggle('kl-open',open);menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'Close −':'Menu +';});
 root.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.classList.contains('kl-open')){close();menu.focus();}});
 // Keep existing shared project and product query links working.
