@@ -1153,6 +1153,54 @@ function salonSeal(g){
   }
  }
 }
+
+// Empty Patreon mounts. Set this to a local square QR asset including its quiet zone when published.
+const patreonInsertURL='';
+let mantelFrame;
+function installPatreonFrames(){
+ // Sweep a stepped profile around four mitred corners. One shared mesh per wall.
+ const positions=[],colors=[];
+ function face(a,b,c,d,hex){
+  const color=new T.Color(hex);
+  for(const p of [a,b,c,a,c,d]){
+   positions.push(...p);colors.push(color.r,color.g,color.b)
+  }
+ }
+ const profile=[
+  [.224,0], [.224,.012,0x382317], [.218,.019,0xa46d33],
+  [.214,.019,0xf1cc86], [.210,.014,0x95602d],
+  [.201,.014,0x271c16], [.197,.018,0xc89650],
+  [.194,.018,0xffdc98], [.190,.010,0x835025],
+  [.190,.006,0x291e13]
+ ];
+ const square=(r,z)=>[[-r,-r,z],[r,-r,z],[r,r,z],[-r,r,z]];
+ for(let i=1;i<profile.length;i++){
+  const outer=square(...profile[i-1]),inner=square(...profile[i]);
+  for(let j=0;j<4;j++){
+   const k=(j+1)%4;
+   face(outer[j],outer[k],inner[k],inner[j],profile[i][2])
+  }
+ }
+ face(...square(.190,.006),0x10201e);
+ for(const x of [-.205,.205])for(const y of [-.205,.205]){
+  face([x,y-.009,.020],[x+.009,y,.020],[x,y+.009,.020],[x-.009,y,.020],0xffda94)
+ }
+ const shape=new T.BufferGeometry();
+ shape.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+ shape.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ shape.computeVertexNormals();
+ const brass=mat(0xffffff,.53,.36);brass.vertexColors=true;
+ const insert=patreonInsertURL?flatMap(load(patreonInsertURL)):null;
+ // Cabinet top .875, lowest crest tick 1.4165. Centre the frame in that gap.
+ for(const side of [-1,1]){
+  const mount=group(scene,side*(4.3-.036),1.14575,0);
+  mount.name='Patreon frame';
+  mount.rotation.y=-side*Math.PI/2;
+  mount.add(new T.Mesh(shape,brass));
+  if(insert)panel(mount,insert,0,0,.007,.379,.379);
+  if(side<0)mantelFrame=mount
+ }
+}
 // Environment layers are built once. Switching rooms keeps the same renderer and seats.
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 let night,hearth,hearthLight,flameMat,roomLamp,roof,roomSun,roomAmbient,currentVenue,roomSky,curtain,windowSky,starsWall;
@@ -1160,6 +1208,7 @@ const torchNoise=paintMap(256,256,(c,w,h)=>{
  for(let i=0;i<1900;i++)haze(c,rand()*w,rand()*h,2+rand()*12,rand()*34,'#ffb55533')
 });
 function decorate(){
+ installPatreonFrames();
  night=group(scene);hearth=group(scene);
  const sky=paintMap(2048,1024,(ctx,w,h)=>{
   const background=ctx.createLinearGradient(0,0,0,h);
@@ -1245,6 +1294,7 @@ function decorate(){
 function venue(k){
  if(currentVenue===k)return;currentVenue=k;
  night.visible=k==='stars';hearth.visible=k==='ember';
+ mantelFrame.visible=!hearth.visible;
  windowSky.material=night.visible?starsWall:skyline;
  droplets.visible=!night.visible;
  silk.color.set(night.visible?0x8dbbfa:hearth.visible?0xffbe6a:0xffffff);
