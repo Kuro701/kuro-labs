@@ -504,7 +504,7 @@ function resize(){
 }
 function render(){
  frame=0;animateConsole(performance.now());camera.rotation.set(pitch,yaw,0,'YXZ');moveScene();animatePeers(performance.now());camera.updateMatrixWorld();
- animateLectern(performance.now());highlightKeys();polish?.();renderer.render(scene,camera);
+ animateLectern(performance.now());highlightKeys();aimRack();polish?.();renderer.render(scene,camera);
  const w=world.clientWidth,h=world.clientHeight,boxes=[];
  for(const [i,el] of cards.entries()){
   if(!people[i].visible){el.hidden=true;continue}
@@ -519,24 +519,19 @@ function render(){
   el.style.left=x+'px';el.style.top=y+'px';boxes.push({x,y,width,height})
  }
 }
-function center(){focusMove=null;portraitYaw=0;yaw=focusYaw;pitch=seat<0?-.47:ballotId?-.29:s?.game==='cards'?-.205:-.093;draw()}
+function center(){focusMove=null;portraitYaw=0;yaw=focusYaw;pitch=seat<0?-.47:ballotId?-.29:s?.game==='cards'?-.314:-.093;draw()}
 function look(x,y){focusMove=null;if(isDressing()){portraitYaw-=x;draw();return}yaw+=x;pitch=T.MathUtils.clamp(pitch+y,-1.25,1.12);draw()}
-canvas.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true})};
-canvas.onpointermove=e=>{if(!drag||!e.isPrimary)return;const k=2.6/Math.min(700,world.clientWidth);look((drag[0]-e.clientX)*k,(drag[1]-e.clientY)*k);drag=[e.clientX,e.clientY]};
-canvas.onlostpointercapture=()=>drag=null;
-canvas.onpointerup=()=>drag=null;
-canvas.onpointercancel=()=>drag=null;
-canvas.ondblclick=center;
 canvas.onkeydown=e=>{
  const step={ArrowLeft:[.085,0],ArrowRight:[-.085,0],ArrowDown:[0,-.065],ArrowUp:[0,.065]}[e.key];
  if(step){e.preventDefault();look(...step)}if(e.key==='Home')center()
 };
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]')){document.body.classList.remove('wide');sync()}});
+document.addEventListener('fullscreenchange',()=>{if(ready)sync()});
+document.addEventListener('keydown',e=>{if(!locked()&&e.key==='Escape'&&!document.querySelector('dialog[open]')){document.body.classList.remove('wide');sync()}});
 function control(parent,text,action){
  const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=action;parent.append(b);return b
 }
 function sync(){
- setMode();const ids=s?s.ids:[],plan=plans[ids.length]||plans[1],me=s?s.me:0;
+ setMode();roomMode();const ids=s?s.ids:[],plan=plans[ids.length]||plans[1],me=s?s.me:0;
  const next=!s||isDressing()?-2:watching()?-1:plan[ids.indexOf(me)]??0;
  if(seat!==next||!ready){
   seat=next;const [x,z]=loc[seat]||[2.26,0];camera.position.set(x,seat<0?2.12:1.235,z);
@@ -545,10 +540,14 @@ function sync(){
  const voting=s?.phase==='vote'&&s.votes!==null;
  const heading=!s||isDressing()?(isDressing()?tr(namesOfSlots[slot]):'Kuro Lounge'):s.phase==='lobby'?tr(venues[s.venue]):s.phase==='end'?tr('Round complete'):s.phase==='write'?tr('Slips ready')+' '+s.ready+'/'+ids.length:voting?'? '+tr('The room disagrees'):s.game==='cards'?tr('Judge')+' · '+s.names[s.turn]:s.turn===me?tr('Your turn'):s.names[s.turn];
  info.innerHTML='<div><small>'+(!s?'KURO LABS':trGame(s.game)+' · '+tr('Room')+' '+s.code)+'</small><br><b>'+esc(heading)+'</b></div>';
- if(s)control(info,document.body.classList.contains('wide')?tr('Controls'):tr('Full view'),()=>{document.body.classList.toggle('wide');sync()});
- strip.innerHTML='<span>'+tr(isDressing()?'Drag to rotate the model.':'Drag to look around')+'</span>';
- canvas.setAttribute('aria-label',tr('Drag to look around'));
+ if(s)control(info,document.body.classList.contains('wide')?tr('Controls'):tr('Full view'),()=>{if(!wide())fullscreen();document.body.classList.toggle('wide');sync()});
+ strip.innerHTML='<span>'+(isDressing()?tr('Drag to rotate the model.'):instructions())+'</span>';
+ canvas.setAttribute('aria-label',instructions());
+ if(s&&wide()&&document.fullscreenEnabled)control(strip,document.fullscreenElement?words('Window','Okno','Okno'):words('Fullscreen','Cel\u00e1 obrazovka','Cel\u00e1 obrazovka'),()=>document.fullscreenElement?document.exitFullscreen():fullscreen());
  if(s&&!isDressing()&&s.phase==='lobby')control(strip,tr('Scenery'),()=>{const stars=s.venue==='stars',fire=s.venue==='ember';yaw=fire?Math.PI/2:Math.PI;pitch=stars?.59:fire?-.12:0;draw()});
+ if(s&&wide()&&s.phase==='lobby'&&s.host===s.me&&s.game!=='social'&&s.ids.length>=(s.game==='cards'?3:2)){
+  control(strip,tr(s.game==='who'?'Start writing':'Start game'),()=>{releaseLook();send({type:'start'})}).id='seatStart'
+ }
  if(s||isDressing())control(strip,'◎ '+tr('Center view'),center);
  people.forEach((g,i)=>{
   const id=ids[plan.indexOf(i)],el=cards[i];
@@ -567,7 +566,7 @@ function sync(){
   b.title=tr('Look at')+' '+name;b.classList.toggle('current',!!active)
  });
  const myGame=(s?s.game:page==='create'?featuredGame:null)==='cards'&&!isDressing();
- if(loungeBadge.visible===myGame&&seat>=0)pitch=myGame?-.205:-.093;
+ if(loungeBadge.visible===myGame&&seat>=0)pitch=myGame?-.314:-.093;
  const example=cardExample();
  if(exampleRoom)control(info,tr(example?'Hide cards':'Show cards'),()=>{exampleVisible=!example;sync()}).id=example?'hideExample':'showExample';
  placePiles(myGame&&(example||s?.table));loungeBadge.visible=!myGame;setDragonTable(myGame);
@@ -579,7 +578,12 @@ function sync(){
  }
  updateBallot();draw();
  camera.rotation.set(pitch,yaw,0,'YXZ');camera.updateMatrixWorld();
+ syncRack(myGame&&(example||s?.table),example);
  paintMytheder(id=>{
+  if(id?.face!==undefined&&faces[id.face]){
+   const p=faces[id.face].getWorldPosition(new T.Vector3()).project(camera);
+   return p.z>1?[50,110]:[50+50*p.x,50-50*p.y]
+  }
   if(typeof id==='string'){
    const base=cardPiles.children[id==='draw'?1:0];
    const p=base.userData.top.getWorldPosition(new T.Vector3()).project(camera);
@@ -1348,7 +1352,7 @@ function initTablePlay(){
  canvas.addEventListener('pointerleave',()=>{aim=null;draw()});
  canvas.addEventListener('pointercancel',()=>{down=aim=null;draw()});
  canvas.addEventListener('pointerdown',e=>{
-  if(e.isPrimary&&e.button===0){pointerAim(e);down={x:e.clientX,y:e.clientY,id:ballotId,target:aim&&pickKey(aim)}}
+  if(!locked()&&e.isPrimary&&e.button===0){pointerAim(e);down={x:e.clientX,y:e.clientY,id:ballotId,target:aim&&pickKey(aim)}}
  });
  canvas.addEventListener('pointerup',e=>{
   if(!e.isPrimary||e.button!==0)return;
@@ -1364,6 +1368,7 @@ function initTablePlay(){
 }
 function pointerAim(e){
  if(!ballotId||!e.isPrimary)return;
+ if(locked()){aim=mid;return}
  const b=canvas.getBoundingClientRect();aim={x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height};draw()
 }
 function pickKey(pt){
@@ -1741,5 +1746,211 @@ function animateLectern(now){
  const placement='left:'+left+'%;top:'+top+'%;width:'+(Math.max(...xs)-left)+'%;height:'+(Math.max(...ys)-top)+'%';
  if(r.dataset.placement!==placement){r.dataset.placement=placement;r.style.cssText=placement}
  const off=t<.95||corners.some(v=>Math.abs(v.z)>1);if(r.disabled!==off)r.disabled=off
+}
+// Seated first-person controls. The desktop pointer is captured only from a user gesture.
+const wide=()=>document.body.classList.contains('wide');
+const locked=()=>document.pointerLockElement===canvas;
+const words=(en,cs,sk)=>({en,cs,sk})[lang];
+const mouseLook=()=>s&&wide()&&!isDressing()&&matchMedia('(any-pointer:fine)').matches&&canvas.requestPointerLock;
+const releaseLook=()=>{if(locked())document.exitPointerLock()};
+function fullscreen(){
+ if(!document.fullscreenElement&&document.fullscreenEnabled)
+  document.documentElement.requestFullscreen().catch(()=>{});
+}
+window.loungeScreen=fullscreen;
+let roomView='',viewPhase='',rackPoint=null,tap=null,hotCard=null,handRoot=null,rackKey='',faces=[];
+const sight=document.createElement('i'),caption=document.createElement('div');
+sight.id='lookSight';caption.id='rackCaption';world.append(sight,caption);
+const mid={x:.5,y:.5};
+function roomMode(){
+ const id=s?s.code+'/'+s.me:'';
+ if(id!==roomView){
+  releaseLook();roomView=id;viewPhase='';
+  document.body.classList.toggle('wide',!!s);
+  if(!s&&document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{});
+ }
+ document.body.classList.toggle('seatActions',!!s&&!watching()&&(
+  s.phase==='write'||s.phase==='answer'||s.phase==='end'||
+  (s.phase==='turn'||s.phase==='roll')&&s.me===s.turn||
+  s.phase==='vote'&&(s.me===s.turn||s.votes!==null)));
+ const phase=s?[s.game,s.phase,s.turn].join('/'):'';
+ if(viewPhase!==phase){
+  viewPhase=phase;
+  if(s&&['write','turn','answer','end','roll','judge','lobby'].includes(s.phase))releaseLook();
+  if(s&&['submit','vote'].includes(s.phase))document.body.classList.add('wide');
+ }
+ if(!s||!wide()||isDressing())releaseLook();
+ if(!s){canvas.classList.remove('overCard');rackPoint=null}
+}
+function grab(){
+ if(!mouseLook()||locked()||document.querySelector('dialog[open]'))return;
+ canvas.focus({preventScroll:true});
+ try{canvas.requestPointerLock()?.catch(()=>{})}catch{}
+}
+function instructions(){
+ return locked()?words('LMB · Select   /   Right click or Tab · Cursor','LTM · Vybrat   /   Pravé tlačítko nebo Tab · Kurzor','ĽTM · Vybrať   /   Pravé tlačidlo alebo Tab · Kurzor'):
+ mouseLook()?words('Click the table to look around','Klikni na stůl pro rozhlížení','Klikni na stôl pre rozhliadnutie'):tr('Drag to look around')
+}
+document.addEventListener('pointerlockchange',()=>{
+ if(locked()&&!mouseLook())return releaseLook();
+ drag=tap=rackPoint=null;aim=locked()?mid:null;
+ document.body.classList.toggle('looking',locked());
+ if(strip.firstElementChild&&!isDressing())strip.firstElementChild.textContent=instructions();
+ draw()
+});
+document.addEventListener('mousemove',e=>{
+ if(locked()){look(-e.movementX*.0021,-e.movementY*.0021);aim=mid}
+});
+canvas.addEventListener('contextmenu',e=>{if(wide()){e.preventDefault();releaseLook()}});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Tab'&&locked()){e.preventDefault();releaseLook()}
+ if(locked()&&e.key==='Enter'&&!e.repeat)$('#myTable .myAction button')?.click()
+},true);
+function pointerPoint(e){
+ const b=canvas.getBoundingClientRect();
+ return {x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height}
+}
+function rackHit(pt){
+ if(!handRoot||!pt||!wide())return;
+ ray.setFromCamera({x:pt.x*2-1,y:1-pt.y*2},camera);
+ return ray.intersectObjects(faces,false)[0]?.object
+}
+function getButton(face){return face&&$('#myTable .myFan [data-card="'+face.userData.id+'"]')}
+function selectAtCenter(){
+ const card=rackHit(mid);
+ if(card){getButton(card)?.click();return}
+ if(ballotId){const key=pickKey(mid);if(key)pressKey(key);return}
+ const b=canvas.getBoundingClientRect();
+ const target=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)?.closest('#myTable button');
+ if(target){releaseLook();target.click()}
+}
+canvas.onpointerdown=e=>{
+ if(!e.isPrimary)return;
+ if(e.button===2){releaseLook();return}
+ if(e.button!==0)return;
+ if(locked()){selectAtCenter();return}
+ tap=[e.clientX,e.clientY];drag=[...tap];canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true})
+};
+canvas.onpointermove=e=>{
+ if(locked()||!e.isPrimary)return;
+ if(faces.length){rackPoint=pointerPoint(e);draw()}
+ if(!drag)return;
+ const k=2.6/Math.min(700,world.clientWidth);
+ look((drag[0]-e.clientX)*k,(drag[1]-e.clientY)*k);drag=[e.clientX,e.clientY]
+};
+canvas.onpointerleave=()=>{rackPoint=null;draw()};
+canvas.onlostpointercapture=canvas.onpointercancel=()=>{drag=tap=null};
+canvas.onpointerup=e=>{
+ if(!tap||!e.isPrimary||e.button!==0)return;
+ const click=Math.hypot(tap[0]-e.clientX,tap[1]-e.clientY)<7;
+ drag=tap=null;if(!click)return;
+ const pt=pointerPoint(e),card=rackHit(pt);
+ if(card){getButton(card)?.click();return}
+ if(e.pointerType==='mouse'&&!pickKey(pt))grab()
+};
+canvas.ondblclick=()=>{if(!locked()&&!mouseLook())center()};
+function rackArt(text,num,order){
+ return paintMap(320,512,(c,w,h)=>{
+  const wash=c.createLinearGradient(0,0,w,h);wash.addColorStop(0,'#fffae7');wash.addColorStop(1,order?'#f0bf6b':'#e8d2aa');
+  c.fillStyle=wash;c.fillRect(0,0,w,h);
+  c.strokeStyle='#a47639';c.lineWidth=3;c.strokeRect(12,12,w-24,h-24);c.lineWidth=1;c.strokeRect(20,20,w-40,h-40);
+  c.textAlign='center';c.fillStyle='#784716';c.font='bold 27px Georgia';c.fillText(order?'◆  '+order+'  ◆':'—  '+String(num).padStart(2,'0')+'  —',160,69);
+  let lines,size=38;
+  for(;size>=14;size--){
+   c.font='bold '+size+'px Georgia';lines=[''];
+   for(const word of text.split(/\s+/)){
+    const row=(lines.at(-1)+' '+word).trim();
+    if(c.measureText(row).width>257&&lines.at(-1))lines.push(word);else lines[lines.length-1]=row
+   }
+   if(lines.length*size*1.17<305&&lines.every(v=>c.measureText(v).width<=257))break
+  }
+  c.fillStyle='#281a13';lines.forEach((v,i)=>c.fillText(v,160,243+(i-(lines.length-1)/2)*size*1.17,260));
+  c.fillStyle='#946937';c.font='22px Georgia';c.fillText('M Y T H E D E R',160,435)
+ })
+}
+function syncRack(d,example){
+ syncOtherHands(d);
+ const own=wide()&&seat>=0&&d?.hand?.length&&!isDressing();
+ const sel=example?d.picks:picks;
+ const key=own?[seat,lang,d.hand.join(','),sel.join(','),s.ids.join(',')].join('/'):'';
+ world.classList.toggle('hasRack',!!key);
+ if(locked()&&(example?.step==='judge'||own&&sel.length===d.count&&sel.length))releaseLook();
+ if(key===rackKey)return;
+ if(locked())aim=mid;
+ rackKey=key;
+ if(handRoot)handRoot.removeFromParent();
+ canvas.classList.remove('overCard');sight.classList.remove('onCard');
+ for(const f of faces){f.material.map.dispose();f.material.dispose()}
+ handRoot=hotCard=null;faces=[];caption.textContent='';
+ if(!key)return;
+ handRoot=group(scene);
+ const [x,z]=loc[seat],rail=group(handRoot,z?Math.sign(x)*.445:Math.sign(x)*.982,.76,z?Math.sign(z)*.435:0);
+ rail.rotation.y=z?(z>0?0:Math.PI):focusYaw;
+ box(rail,ink,0,.012,0,.731,.023,.078);
+ box(rail,burnished,0,.024,0,.732,.004,.079);
+ box(rail,wood,0,.034,.022,.718,.018,.022);
+ box(rail,gold,0,.044,.022,.718,.002,.023);
+ box(rail,black,0,.041,-.015,.716,.034,.014);
+ for(const sign of [-1,1]){
+  box(rail,burnished,.359*sign,.032,0,.013,.046,.078);
+  box(rail,ink,.359*sign,.056,0,.011,.003,.065)
+ }
+ d.hand.forEach((id,i)=>{
+  const order=sel.indexOf(id)+1,word=deckText(deck.white[id]);
+  const slot=group(rail,(i-(d.hand.length-1)/2)*.070,.085+(order?.019:0),-.006);
+  slot.rotation.x=-.30;
+  const edge=box(slot,order?light:trim,0,0,0,.068,.111,.002);
+  const face=panel(slot,flatMap(rackArt(word,i+1,order)),0,0,.0013,.065,.108);
+  face.userData={id,word,edge,order};faces.push(face)
+ });
+ handRoot.updateMatrixWorld(true)
+}
+function aimRack(){
+ const hit=rackHit(locked()?mid:rackPoint)||null;
+ sight.hidden=!locked()||!!ballotId;
+ if(hotCard===hit)return;
+ if(hotCard){
+  const u=hotCard.userData;u.edge.material=u.order?light:trim;hotCard.material.color.setHex(0xffffff)
+ }
+ hotCard=hit;
+ canvas.classList.toggle('overCard',!!hit);sight.classList.toggle('onCard',!!hit);
+ caption.textContent=hit?.userData.word||'';
+ if(hit){hit.userData.edge.material=light;hit.material.color.setHex(0xffdf8b)}
+}
+
+
+// Other seats show only the backs. Never synthesize or transmit another player's hand.
+let distantHands,backMaterial,lastSeats='';
+function syncOtherHands(d){
+ const occupied=d&&wide()?s.ids.map((id,i)=>id===s.me?-1:plans[s.ids.length][i]).filter(n=>n>=0):[];
+ const key=occupied.join(',');
+ if(lastSeats===key)return;
+ lastSeats=key;
+ if(distantHands){
+  distantHands.traverse(o=>{if(o.isInstancedMesh)o.dispose()});
+  distantHands.removeFromParent();distantHands=null
+ }
+ if(!key)return;
+ distantHands=group(scene);
+ backMaterial??=flatMap(paintMap(144,228,(c,w,h)=>{
+  c.fillStyle='#141b20';c.fillRect(0,0,w,h);c.lineWidth=4;c.strokeStyle='#c39855';
+  c.strokeRect(5,5,w-10,h-10);c.lineWidth=1;c.strokeRect(12,12,w-24,h-24);
+  c.translate(w/2,h/2);c.rotate(Math.PI/4);c.strokeRect(-32,-32,64,64);
+  c.rotate(-Math.PI/4);c.font='36px Georgia';c.fillStyle='#e6bf78';c.textAlign='center';c.fillText('M',0,12)
+ }));
+ const backs=new T.InstancedMesh(block,backMaterial,occupied.length*10);
+ distantHands.add(backs);
+ let n=0;
+ for(const index of occupied){
+  const [x,z]=loc[index],rail=group(distantHands,z?Math.sign(x)*.445:Math.sign(x)*.982,.76,z?Math.sign(z)*.435:0);
+  rail.rotation.y=z?(z>0?0:Math.PI):Math.atan2(x,z);
+  box(rail,ink,0,.02,0,.731,.04,.078);box(rail,burnished,0,.041,0,.735,.005,.081);
+  rail.updateMatrix();
+  for(let i=0;i<10;i++){
+   const m=new T.Matrix4().makeRotationX(-.30).scale(new T.Vector3(.067,.111,.002));
+   m.setPosition((i-4.5)*.070,.085,-.006);
+   backs.setMatrixAt(n++,m.premultiply(rail.matrix))
+  }
+ }
 }
 start().catch(e=>{console.error(e);document.body.classList.remove('immersive','wide');notice('3D unavailable. Using the classic view.')})

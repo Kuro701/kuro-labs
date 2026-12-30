@@ -371,6 +371,8 @@ function sweep(r,now){
  const g=r.g,offline=[],away=[];
  for(let i=0;i<r.keys.length;i++){
   if(!r.keys[i])continue;
+  // A connected player may be listening or considering cards for an entire round.
+  if(g.phase!=='lobby'&&!r.manual?.has(i))r.activity[i]=now;
   const absence=now-r.seen[i],idle=g.game==='social'&&!r.manual?.has(i)?0:now-r.activity[i];
   if(absence>=90000||(absence<15000&&!g.watch.includes(i)&&idle>=180000)){remove(g,i,now);continue}
   if(absence>=15000)offline.push(i);
