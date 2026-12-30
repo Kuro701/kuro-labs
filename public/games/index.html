@@ -655,7 +655,7 @@ Menu language|Jazyk menu|Jazyk menu
 Settings|Nastavení|Nastavenia
 Multiplayer|Hra pro více hráčů|Hra pre viacerých hráčov
 Join as spectator|Připojit se jako divák|Pripojiť sa ako divák
-Share the room link with 2 to 6 players.|Pošli odkaz přátelům. Hra je pro 2 až 6 hráčů.|Pošli odkaz priateľom. Hra je pre 2 až 6 hráčov.
+Share the room link with 2 to 8 players.|Pošli odkaz přátelům. Hra je pro 2 až 8 hráčů.|Pošli odkaz priateľom. Hra je pre 2 až 8 hráčov.
 Copy invite link|Kopírovat pozvánku|Kopírovať pozvánku
 Link copied|Odkaz zkopírován|Odkaz skopírovaný
 Share the game code or invite link.|Pošli ostatním kód hry nebo odkaz.|Pošli ostatným kód hry alebo odkaz.
@@ -812,7 +812,7 @@ Check your Kuro Labs account before signing in.|Před přihlášením zkontroluj
 Choose winner|Vybrat vítěze|Vybrať víťaza
 Draw pile|Dobírací balíček|Dobierací balíček
 Discard pile|Odhozené karty|Odhodené karty
-Share the room link with 3 to 6 players.|Pošli odkaz na místnost pro 3 až 6 hráčů.|Pošli odkaz na miestnosť pre 3 až 6 hráčov.
+Share the room link with 3 to 8 players.|Pošli odkaz na místnost pro 3 až 8 hráčů.|Pošli odkaz na miestnosť pre 3 až 8 hráčov.
 In testing|V testování|V testovaní
 Hide cards|Skrýt karty|Skryť karty
 Show cards|Zobrazit karty|Zobraziť karty
@@ -875,7 +875,7 @@ Your name|Tvoje jméno|Tvoje meno
 Create a room|Vytvořit místnost|Vytvoriť miestnosť
 Room code|Kód místnosti|Kód miestnosti
 Join room|Připojit se|Pripojiť sa
-2–6 people on this computer. Open a new tab for each seat without duplicating this tab.|Pro 2–6 hráčů na tomto počítači. Pro každého otevři novou kartu prohlížeče. Nepoužívej duplikování karty.|Pre 2–6 hráčov na tomto počítači. Pre každého otvor novú kartu prehliadača. Nepoužívaj duplikovanie karty.
+2–8 people on this computer. Open a new tab for each seat without duplicating this tab.|Pro 2–8 hráčů na tomto počítači. Pro každého otevři novou kartu prohlížeče. Nepoužívej duplikování karty.|Pre 2–8 hráčov na tomto počítači. Pre každého otvor novú kartu prehliadača. Nepoužívaj duplikovanie karty.
 Open Start Game.cmd in the game folder to play with at least two people.|Ve složce hry spusť Start Game.cmd. Ke hře potřebuješ alespoň dva hráče.|V priečinku hry spusti Start Game.cmd. Na hru potrebuješ aspoň dvoch hráčov.
 Room|Místnost|Miestnosť
 Your table|Tvůj stůl|Tvoj stôl
@@ -1019,7 +1019,7 @@ function setupForm(current=null){
  const count=current?.ids.length||3;
  return '<section class="deckSetup"><label>'+localCopy('Room name','Název místnosti','Názov miestnosti')+
  '<span class="roomTitle"><input maxlength="40" id="tableName" value="'+esc(current?.roomName||randomTitle())+'"><button type="button" data-random title="'+localCopy('Random name','Náhodný název','Náhodný názov')+'">⚄</button></span></label>'+
- '<div class="deckPair">'+select('capacity',[3,4,5,6].filter(n=>n>=count),Math.min(current?.capacity||6,6),localCopy('Max players','Max. hráčů','Max. hráčov'))+
+ '<div class="deckPair">'+select('capacity',[3,4,5,6,7,8].filter(n=>n>=count),Math.min(current?.capacity||8,8),localCopy('Max players','Max. hráčů','Max. hráčov'))+
  select('winScore',[1,3,5,7,10,12,15,18,20],current?.goal||7,tr('Winning score'))+'</div>'+
  '<label>'+tr('Card language')+':<select class="cardLocale" id="'+(current?'editLanguage':'cardLanguage')+'">'+languages.map(k=>'<option value="'+k+'" '+(code===k?'selected':'')+'>'+languageNames[k]+'</option>').join('')+'</select></label>'+
  '<div class="packBar"><b>'+localCopy('Card packs','Balíčky karet','Balíčky kariet')+'</b><button type="button" data-all>'+localCopy('All','Vše','Všetko')+'</button><button type="button" data-clear>'+localCopy('Clear','Zrušit','Zrušiť')+'</button></div>'+
@@ -1152,13 +1152,13 @@ function homeScreen(){
  if(page==='main'){
   h='<div class="eyebrow">'+tr('A private table for friends')+'</div><h1>Kuro <em>Lounge</em></h1>'+
    '<p>'+tr('One room. Three games. Stay as long as you like.')+'</p>'+
-   '<div class="frontGames">'+Object.keys(gameNames).slice(1).map((k,i)=>btn('hostGame:'+k,'<small>0'+(i+1)+'</small><b>'+trGame(k)+'</b>'+gameBadge(k)+'<span>'+(k==='cards'?'3–6':'2–6')+' ↗</span>')).join('')+'</div>'+
+   '<div class="frontGames">'+Object.keys(gameNames).slice(1).map((k,i)=>btn('hostGame:'+k,'<small>0'+(i+1)+'</small><b>'+trGame(k)+'</b>'+gameBadge(k)+'<span>'+(k==='cards'?'3–8':'2–8')+' ↗</span>')).join('')+'</div>'+
    '<div class="mainActions">'+btn('newRoom',tr('Create a room')+' &nbsp; ↗','primary')+btn('joinPage',tr('Join room'))+'</div>'+
    '<div class="links">'+btn('wardrobe',tr('Character'),'link')+btn('shop',tr('Boutique'),'link')+btn('collection',tr('Collection'),'link')+'</div><a class="signIn" href="/games/library/">'+({en:'All games',cs:'Všechny hry',sk:'Všetky hry'})[lang]+' ↗</a>'
  }else if(page==='create'||page==='join'){
   h=back+cap(page==='create'?trGame(featuredGame):'Kuro Lounge')+title(tr(page==='join'?'Join room':'Create a room'))+'<div class="identityPair">'+nameField+badgePicker()+'</div>'+
    (page==='create'&&featuredGame==='cards'?setupForm():'')+
-   (page==='create'?btn('create',tr('Create a room'),'primary')+(featuredGame==='cards'?'':note(tr('Share the room link with 2 to 6 players.'))):
+   (page==='create'?btn('create',tr('Create a room'),'primary')+(featuredGame==='cards'?'':note(tr('Share the room link with 2 to 8 players.'))):
    '<form id="join"><label>'+code+'<input name="code" value="'+inviteCode()+'" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="7X4ZA"></label><label class="tick"><input type="checkbox" name="watch"> '+tr('Join as spectator')+'</label><button class="primary">'+tr('Join room')+'</button></form>')
  }else if(isDressing())h=back+closet();
  else{
@@ -1195,7 +1195,7 @@ async function equip(buy){
 function switcher(){
  const host=s.me===s.host;
  const required=s.game==='cards'?3:2;
- const pick=k=>'<span class="gameNumber">'+({social:'◇',who:'01',cards:'02',dice:'03'})[k]+'</span><b>'+trGame(k)+'</b>'+gameBadge(k)+'<small>'+(k==='social'?'':(k==='cards'?'3–6':'2–6')+'')+'</small>';
+ const pick=k=>'<span class="gameNumber">'+({social:'◇',who:'01',cards:'02',dice:'03'})[k]+'</span><b>'+trGame(k)+'</b>'+gameBadge(k)+'<small>'+(k==='social'?'':(k==='cards'?'3–8':'2–8')+'')+'</small>';
  const code='<div class="invite"><div>'+cap(tr('Game Code:'))+'<strong id="inviteCode">'+s.code+'</strong></div>'+btn('copy',tr('Copy code'),'copy')+'</div>'+
  '<div class="links">'+btn('link',tr('Copy invite link'),'link')+(account?'':btn('tab',tr('Open another seat'),'link'))+'</div>';
  const tabs='<div class="tabs">'+[['games','Games'],['guests','Players'],['rooms','Venue'],['closet','Character']].map(([k,name])=>btn('tab:'+k,tr(name)+(k==='guests'?' · '+s.ids.length:''),roomTab===k?'selected':'')).join('')+'</div>';
@@ -1205,7 +1205,7 @@ function switcher(){
  if(roomTab==='games'){
   content='<div class="games">'+Object.keys(gameNames).map(k=>host?btn('select:'+k,pick(k),'gamePick '+(k===s.game?'selected':'')):k===s.game?'<div class="gamePick selected">'+pick(k)+'</div>':'').join('')+'</div>'+note(tr(gameDesc[s.game]));
   if(s.game==='who')content+=(host?row(...Object.keys(modes).map(k=>btn('mode'+k,tr(modes[k]),'choice '+(s.mode===k?'selected':'')))):cap(tr(modes[s.mode])))+note(tr(rules[s.mode]))+matchInfo();
-  if(s.game==='cards')content+=note(esc(s.roomName||s.code)+' · '+s.ids.length+' / '+Math.min(s.capacity||6,6))+(host?btn('editTable',localCopy('Room settings & packs','Nastavení a balíčky','Nastavenia a balíčky')):'')+note((s.packs||['lounge']).map(packTitle).join(' · '))+cap(tr('Card language')+':')+(host?row(...languages.map(k=>btn('cardLang:'+k,languageNames[k],cardLanguage()===k?'selected':''))):note(languageNames[cardLanguage()]))+cap(tr('Winning score'))+note(s.goal);
+  if(s.game==='cards')content+=note(esc(s.roomName||s.code)+' · '+s.ids.length+' / '+Math.min(s.capacity||8,8))+(host?btn('editTable',localCopy('Room settings & packs','Nastavení a balíčky','Nastavenia a balíčky')):'')+note((s.packs||['lounge']).map(packTitle).join(' · '))+cap(tr('Card language')+':')+(host?row(...languages.map(k=>btn('cardLang:'+k,languageNames[k],cardLanguage()===k?'selected':''))):note(languageNames[cardLanguage()]))+cap(tr('Winning score'))+note(s.goal);
   if(s.game==='dice')content+=cap(tr('Winning score')+' · 30');
   if(s.game!=='social')content+=!host?note(tr('Waiting for the host to start.')):s.ids.length<required?note(tr('More players needed.')+' '+s.ids.length+' / '+required):btn('start',tr(s.game==='who'?'Start writing':'Start game'),'primary');
  }
@@ -1552,7 +1552,7 @@ window.visualViewport?.addEventListener('scroll',fitPhoneKeyboard);
 fitPhoneKeyboard();
 const $=s=>document.querySelector(s),root=$('main'),online=['http:','https:'].includes(location.protocol);
 let s=null,key='',busy=false,toastTimer,epoch=0;
-const colors=['#dda54c','#48beb7','#dc7671','#9d8bd4','#80aa61','#6b9fdf'];
+const colors=['#dda54c','#48beb7','#dc7671','#9d8bd4','#80aa61','#6b9fdf','#d87eb1','#8bcaca'];
 const esc=v=>String(v??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
 function notice(text){text=tr(translations.has(text)?text:"Check the connection to the local game.");$('#toast').textContent=text;$('#toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').hidden=true,4200)}
 const btn=(a,t,c='')=>'<button type="button" class="'+c+'" data-act="'+a+'">'+t+'</button>';
@@ -1560,7 +1560,7 @@ const row=(...b)=>'<div class="row">'+b.join('')+'</div>';
 const cap=t=>'<small>'+t+'</small>';
 const note=t=>'<p class="note">'+t+'</p>';
 const title=t=>'<h2>'+t+'</h2>';
-const positions={2:[[50,87],[50,15]],3:[[50,87],[22,22],[78,22]],4:[[50,87],[13,50],[50,14],[87,50]],5:[[50,87],[12,56],[28,17],[72,17],[88,56]],6:[[29,85],[11,51],[29,16],[71,16],[89,51],[71,85]]};
+const positions={2:[[50,87],[50,15]],3:[[50,87],[22,22],[78,22]],4:[[50,87],[13,50],[50,14],[87,50]],5:[[50,87],[12,56],[28,17],[72,17],[88,56]],6:[[29,85],[11,51],[29,16],[71,16],[89,51],[71,85]],7:[[50,89],[17,76],[9,49],[17,22],[50,11],[86,27],[86,73]],8:[[50,89],[17,76],[9,49],[17,22],[50,11],[83,22],[91,49],[83,76]]};
 function table(center,sub,preview=false){
 const names=preview?[tr('You'),'Milo','Nora']:s.names,me=preview?0:s.me,ids=preview?[0,1,2]:s.ids,n=ids.length;
 return '<div class="table '+(n>4?'many':'')+'"><div class="felt"></div><div class="center">'+center+cap(sub)+'</div>'+ids.map((i,idx)=>{const name=names[i];

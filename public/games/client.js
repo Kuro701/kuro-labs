@@ -4,8 +4,10 @@ import {RoomEnvironment} from './RoomEnvironment.js';
 import {mergeGeometries} from './BufferGeometryUtils.js';
 const canvas=$('#canvas'),world=$('#world'),labels=$('#labels'),strip=$('#strip'),info=$('#info');
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(58,1,.025,32);
-const loc=[[1.66,0],[.52,1.05],[-.52,1.05],[-1.66,0],[-.52,-1.05],[.52,-1.05]];
-const plans={1:[0],2:[0,3],3:[0,2,4],4:[0,2,3,4],5:[0,1,2,4,5],6:[0,1,2,3,4,5]};
+// Clockwise, starting at an end. All clients use the same occupied slots.
+const loc=[[1.66,0],[.91,1.08],[0,1.08],[-.91,1.08],[-1.66,0],[-.91,-1.08],[0,-1.08],[.91,-1.08]];
+const plans={1:[0],2:[0,4],3:[0,3,5],4:[0,2,4,6],5:[0,1,3,5,7],6:[0,1,3,4,5,7],7:[0,1,2,3,4,5,7],8:[0,1,2,3,4,5,6,7]};
+const chairs=[];
 const mat=(color,metalness=0,roughness=.55)=>new T.MeshStandardMaterial({color,roughness,metalness,envMapIntensity:.48});
 const gold=mat(0xe4ac59,.86,.27),dark=mat(0x10201e,.12),black=mat(0x090d11,.15),wood=mat(0x311e18,.1),trim=mat(0x966937,.7),wall=mat(0x10413a),light=new T.MeshBasicMaterial({color:0xffe6aa});
 const ball=new T.SphereGeometry(1,32,20),block=new T.BoxGeometry(),tube=new T.CylinderGeometry(1,1,1,48);
@@ -95,7 +97,7 @@ function radial(){
  ctx.fillStyle=g;ctx.fillRect(0,0,128,128);return new T.CanvasTexture(c)
 }
 const soft=radial(),shade=new T.MeshBasicMaterial({map:soft,color:0x000000,transparent:true,opacity:.93,depthWrite:false});
-function shadow(x,z,w,d,y=.005){mesh(scene,new T.PlaneGeometry(),shade,x,y,z,w,d,1).rotation.x=-Math.PI/2}
+function shadow(x,z,w,d,y=.005){const plane=mesh(scene,new T.PlaneGeometry(),shade,x,y,z,w,d,1);plane.rotation.x=-Math.PI/2;return plane}
 // Static interior with a single reflection capture and a moving rain layer.
 let seed=41697;
 function rand(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -464,11 +466,11 @@ function avatar(i,look={mask:i%3,coat:i%3,tie:i%3,cut:i%2,pin:0}){
  }
  tailor(g,accent,look);
  const head=group(g,0,1.217,.028);
- head.rotation.y=[0,.23,.22,.07,-.22,-.23][i];
+ head.rotation.y=[0,.13,0,-.13,.07,.13,0,-.13][i];
  sculpt(head,porcelain,look,accent);
  head.removeFromParent();head.position.set(0,0,0);head.rotation.set(0,0,0);
  bakeFigure(head);bakeFigure(g);bakeFigure(legs);bakeFigure(rest);g.add(head,rest);
- head.position.set(0,1.217,.028);g.userData.neutral=[0,.23,.22,.07,-.22,-.23][i];
+ head.position.set(0,1.217,.028);g.userData.neutral=[0,.13,0,-.13,.07,.13,0,-.13][i];
  head.rotation.y=g.userData.neutral;g.userData.head=head;
  const pivot=group(rootFigure,0,.68,0);pivot.add(g);g.position.y=-.68;
  rootFigure.userData={...g.userData,pivot,rest,coat};return rootFigure
@@ -478,7 +480,7 @@ const people=[],cards=[];
 function makeSeats(chair){
  for(const [i,[x,z]] of loc.entries()){
   const chairObj=chair.clone();scene.add(chairObj);chairObj.position.set(x,0,z);chairObj.rotation.y=Math.atan2(-x,-z);
-  shadow(x,z,1.36,1.25,.012);
+  chairs.push([chairObj,shadow(x,z,1.36,1.25,.012),shadow(x,z,.72,.72,.016)]);
   const g=avatar(i);people.push(g);g.position.set(x,0,z);g.rotation.y=chairObj.rotation.y;
   const label=document.createElement('div');label.className='identity';label.hidden=true;labels.append(label);cards.push(label)
  }
@@ -546,15 +548,7 @@ document.addEventListener('keydown',e=>{if(!locked()&&e.key==='Escape'&&!documen
 function control(parent,text,action){
  const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=action;parent.append(b);return b
 }
-let seatPage=0,pageCode='';
-function seatList(){
- if(!s)return [];
- if(pageCode!==s.code){seatPage=0;pageCode=s.code}
- if(s.ids.length<=6)return s.ids;
- const width=watching()?6:5,others=s.ids.filter(id=>id!==s.me);
- seatPage%=Math.ceil(others.length/width);
- return (watching()?[]:[s.me]).concat(others.slice(seatPage*width,(seatPage+1)*width))
-}
+function seatList(){return s?.ids||[]}
 function sync(){
  if(!s||!compactScreen.matches||isDressing())resetPhoneZoom();
  setMode();roomMode();const ids=seatList(),plan=plans[ids.length]||plans[1],me=s?s.me:0;
@@ -589,7 +583,6 @@ function sync(){
   control(strip,overview?words('Seat view','Ze sedadla','Zo sedadla'):words('Whole table','Cel\u00fd st\u016fl','Cel\u00fd st\u00f4l'),()=>{preferredOverview=!overview;sync()}).id='phoneCamera';
  }
  if(s&&!isDressing()&&s.phase==='lobby'&&!compactScreen.matches)control(strip,tr('Scenery'),()=>{const stars=s.venue==='stars',fire=s.venue==='ember';yaw=fire?Math.PI/2:Math.PI;pitch=stars?.59:fire?-.12:0;draw()});
- if(s?.ids.length>6)control(strip,words('Other seats','Dal\u0161\u00ed m\u00edsta','\u010eal\u0161ie miesta')+' '+(seatPage+1)+'/'+Math.ceil((s.ids.length-(watching()?0:1))/(watching()?6:5)),()=>{seatPage++;sync()});
  if(s&&wide()&&s.phase==='lobby'&&s.game==='cards'&&s.host===s.me)control(strip,words('Room settings','Nastaven\u00ed hry','Nastavenia hry'),editTable);
  if(s&&wide()&&s.phase==='lobby'&&s.host===s.me&&s.game!=='social'&&s.ids.length>=(s.game==='cards'?3:2)){
   control(strip,tr(s.game==='who'?'Start writing':'Start game'),()=>{releaseLook();send({type:'start'})}).id='seatStart'
@@ -597,6 +590,7 @@ function sync(){
  if(s||isDressing())control(strip,'◎ '+tr('Center view'),center);
  people.forEach((g,i)=>{
   const id=ids[plan.indexOf(i)],el=cards[i];
+  for(const part of chairs[i])part.visible=!s||id!==undefined;
   if(id!==undefined&&s.looks[id])g=replaceLook(i,s.looks[id]);
   g.userData.member=id;
   g.visible=!isDressing()&&id!==undefined&&id!==me;
@@ -1298,7 +1292,7 @@ function decorate(){
  }));
  vignette.transparent=true;vignette.depthWrite=false;
  panel(scene,vignette,0,.009,0,8.56,8.56).rotation.x=-Math.PI/2;
- for(const [x,z] of loc)shadow(x,z,.72,.72,.016);
+
  for(const i of [1,3]){
   const side=group(scene);side.rotation.y=i*Math.PI/2;side.translateZ(-4.3);
   for(const x of [-3.61,-2.26,2.26,3.61]){
@@ -1686,7 +1680,7 @@ function updateBallot(){
    pressed=null;rise=0;
    focusMove=null;
    console3D.rotation.y=focusYaw;
-   const near=new T.Vector3(loc[seat][0],1.235,loc[seat][1]).add(new T.Vector3(0,0,seat%3?-.795:-.737).applyAxisAngle(new T.Vector3(0,1,0),focusYaw));
+   const near=new T.Vector3(loc[seat][0],1.235,loc[seat][1]).add(new T.Vector3(0,0,loc[seat][1]?-.795:-.737).applyAxisAngle(new T.Vector3(0,1,0),focusYaw));
    console3D.position.set(near.x,.755,near.z);
    hand.userData.suit.color.set(catalog.coat[s.looks[s.me]?.coat||0][1]);
   }else if(!s||seat<0||oldView?.seat!==seat){
@@ -1792,7 +1786,7 @@ function highlightKeys(){
 const peerRig=new Map(),upAxis=new T.Vector3(0,1,0);
 function peerStation(index){
  const station=group(scene),body=group(station),button=group(station);
- const end=index%3===0;
+ const end=loc[index][1]===0;
  station.position.set(...[loc[index][0],0,loc[index][1]]);
  station.rotation.y=Math.atan2(-station.position.x,-station.position.z);
  const x=end?-.087:-.024,z=end?.69:.704;
@@ -2164,7 +2158,8 @@ world.addEventListener('click',e=>{
 },true);
 function seatRail(parent,index){
  // The inset is a capsule with 0.536 m radius and a 1.2 m straight section.
- const [x,z]=loc[index],rail=group(parent,Math.sign(x)*(z?.42:.895),.752,Math.sign(z)*.42);
+ const [x,z]=loc[index],rail=group(parent,Math.sign(x)*(z?.60:.96),.752,Math.sign(z)*.38);
+ rail.scale.x=.78;
  rail.rotation.y=z?(z>0?0:Math.PI):Math.atan2(x,z);
  return rail
 }
@@ -2179,7 +2174,11 @@ function pointerPoint(e){
 function rackHit(pt){
  if(handOpen||!handRoot||!pt||!wide())return;
  ray.setFromCamera({x:pt.x*2-1,y:1-pt.y*2},camera);
- return ray.intersectObjects(faces,false)[0]?.object
+ // The solid card also catches hits exactly on the face's triangle seam.
+ const hit=ray.intersectObjects(faces,false)[0];
+ if(hit)return hit.object;
+ const edge=ray.intersectObjects(faces.map(f=>f.userData.edge),false)[0]?.object;
+ return edge&&faces.find(f=>f.userData.edge===edge)
 }
 function getButton(face){return face&&$('#myTable .myFan [data-card="'+face.userData.id+'"]')}
 function selectAtCenter(){

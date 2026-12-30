@@ -74,8 +74,8 @@ function pool(k,packs){
  return list
 }
 function configure(g,a){
- const {packs=['lounge'],roomName='',capacity=6,goal=3,cardLang='en'}=a;
- need(typeof roomName==='string'&&roomName.length<=40&&Number.isInteger(capacity)&&capacity>=3&&capacity<=6&&capacity>=ids(g).length);
+ const {packs=['lounge'],roomName='',capacity=8,goal=3,cardLang='en'}=a;
+ need(typeof roomName==='string'&&roomName.length<=40&&Number.isInteger(capacity)&&capacity>=3&&capacity<=8&&capacity>=ids(g).length);
  need([1,3,5,7,10,12,15,18,20].includes(goal)&&['en','cs','sk'].includes(cardLang));
  const allowed=availablePacks(cardLang);
  need(Array.isArray(packs)&&packs.length>0&&packs.length<=allowed.length);
@@ -329,8 +329,8 @@ function perform(g,i,a,now=Date.now()){
  }
  if(a.type==='select'){
   check(host&&phase==='lobby'&&['who','cards','dice','social'].includes(a.game));
-  check(players(g).length<=6);
-  g.game=a.game;if(g.game==='cards')g.capacity=Math.min(6,Math.max(g.capacity||6,players(g).length));g.event='';g.seq++;return
+  check(players(g).length<=8);
+  g.game=a.game;if(g.game==='cards')g.capacity=Math.min(8,Math.max(g.capacity||8,players(g).length));g.event='';g.seq++;return
  }
  if(a.type==='venue'){
   check(host&&phase==='lobby'&&['penthouse','stars','ember','train','yacht'].includes(a.venue));
@@ -341,7 +341,7 @@ function perform(g,i,a,now=Date.now()){
  }
  if(a.type==='start'){
   check(host&&phase==='lobby'&&g.game!=='social');
-  check(players(g).length<=6,'This table is full.');
+  check(players(g).length<=8,'This table is full.');
   check(players(g).length>=(g.game==='cards'?3:2),'More players needed.');
   check(players(g).every(j=>present(g,j)),'Wait for absent players or remove them.');
   if(g.game==='who')deal(g,now);else other.begin(g,now);
@@ -506,7 +506,7 @@ function service(path,a,now=Date.now(),member=null){
     check(g.watch.filter(id=>!g.gone.includes(id)).length<8,'This table is full.');
     g.watch.push(g.names.length)
    }else{
-    check(g.phase==='lobby','The round has started.');check(players(g).length<(g.game==='cards'?Math.min(g.capacity||6,6):6),'This table is full.')
+    check(g.phase==='lobby','The round has started.');check(players(g).length<(g.game==='cards'?Math.min(g.capacity||8,8):8),'This table is full.')
    }
    g.names.push(name);g.scores.push(0);g.seq++
   }
