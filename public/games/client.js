@@ -177,6 +177,7 @@ function column(g,x){
  for(const y of [.2,3.29])box(g,trim,x,y,.12,.27,.055,.22)
 }
 function crest(g){
+ salonSeal(g);
  panel(g,silk,0,1.94,.035,3.25,2.72);
  for(const r of [.88,.79]){
   const y=2.03;
@@ -333,12 +334,7 @@ function room(){
   shadow(0,3.8*side,11,2.4,.008);
   shadow(3.28*side,2.62*side,1.3,1,.009)
  }
- box(scene,dark,0,3.54,0,9,.1,9);
- box(scene,mat(0x082b22,0,1),0,.003,0,5.9,.005,4.59);
- for(const d of [0,.072,.168])for(const side of [-1,1]){
-  box(scene,trim,side*(2.89-d),.006,0,.014,.002,4.48-d*2);
-  box(scene,trim,0,.006,side*(2.24-d),5.78-d*2,.002,.014)
- }
+ salonFinish();
  shadow(0,0,4,2,.011);
  for(let i=0;i<4;i++){
   const g=group(scene);g.rotation.y=i*Math.PI/2;g.translateZ(-4.3);
@@ -356,21 +352,11 @@ function room(){
     for(const x of [-3.85,3.85])sconce(g,x)
    }
   }
-  for(const d of [0,.16,.64,1.43]){
-   box(g,oak,0,3.39,d,8.64,.18,.13);
-   box(g,trim,0,3.29,d,8.64,.017,.14)
-  }
  }
  palm(-3.28,-2.62);palm(3.28,2.65);
- for(const [r,y] of [[.79,2.28],[.57,2.22]]){
-  for(const [dy,m,t] of [[0,gold,.049],[-.044,light,.028]]){
-   const ring=mesh(scene,new T.TorusGeometry(r,t,12,100),m,0,y+dy,0,1.57,1,1);ring.rotation.x=Math.PI/2
-  }
-  for(const x of [-1,1])box(scene,trim,x*1.57*r,2.83,0,.013,1.22,.013)
- }
  scene.updateMatrixWorld(true);
  const batches=new Map();
- scene.traverse(o=>{if((o.isMesh&&!o.material.transparent&&!o.material.map)||o.geometry===block||o.geometry===tube||volumes.includes(o.material)||o.material===lining){
+ scene.traverse(o=>{if(o.material===oak||(o.isMesh&&!o.material.transparent&&!o.material.map)||o.geometry===block||o.geometry===tube||volumes.includes(o.material)||o.material===lining){
   if(!batches.has(o.material))batches.set(o.material,[]);batches.get(o.material).push(o)
  }});
  for(const [m,parts] of batches){
@@ -995,6 +981,177 @@ function travel(t){
  if(express.visible){alpine.map.offset.x=t*.000012%1;foreground.map.offset.x=t*.000125%1}
  if(cruise.visible){coast.map.offset.x=Math.sin(t*.00011)*.03;windowSky.position.y=1.93+Math.sin(t*.0011)*.025}
  else windowSky.position.y=1.93
+}
+// Static interior trim. Built before the room's material batches and reflection probe.
+function salonFinish(){
+ // Keep the decorative weave independent of procedural scenery and character seeds.
+ function brocade(c,w,h){
+  c.fillStyle='#dedede';c.fillRect(0,0,w,h);
+  c.lineWidth=1.6;
+  for(let row=-2;row<=9;row++)for(let col=-1;col<=8;col++){
+   c.save();c.translate(col*64+(row&1)*32,row*32);
+   for(let j=1;j<=6;j++){
+    c.strokeStyle=j===6?'#999':'#bcbcbc';
+    c.beginPath();c.arc(0,0,j*7.54,-Math.PI*.75,-Math.PI*.25);c.stroke()
+   }
+   c.restore()
+  }
+  c.fillStyle='#ffffff32';for(let i=0;i<w;i+=3)c.fillRect(i,0,1,h);
+ }
+ wall.map=paintMap(512,256,brocade);
+ wall.map.wrapS=wall.map.wrapT=T.RepeatWrapping;wall.map.repeat.set(5,4);
+ wall.roughness=.88;
+ // A woven border with mitred corners follows the original rug outline.
+ const carpet=mat(0xffffff,0,.98);
+ carpet.map=paintMap(1024,768,(c,w,h)=>{
+  c.fillStyle='#0e302b';c.fillRect(0,0,w,h);
+  for(let y=0;y<h;y+=12)for(let x=(y%24)*.5;x<w;x+=12){
+   c.fillStyle='#84734428';c.fillRect(x,y,2,2)
+  }
+  for(const d of [6,11,22,44,48,55]){
+   c.strokeStyle=d===44?'#88673d':'#604c32';c.lineWidth=d===44?3:1.6;
+   c.strokeRect(d,d,w-2*d,h-2*d)
+  }
+  c.translate(w/2,h/2);
+  for(let i=0;i<4;i++){
+   const a=i%2?h/2:w/2,b=i%2?w/2:h/2;
+   for(let x=32-a;x<=a-32;x+=16){
+    c.save();c.translate(x,32-b);c.rotate(Math.PI/4);c.strokeRect(-5,-5,10,10);c.restore()
+   }
+   c.save();c.translate(55-a,55-b);
+   for(let j=0;j<10;j++){c.beginPath();c.arc(0,0,12+7*j,0,Math.PI/2);c.stroke()}
+   c.restore();c.rotate(Math.PI/2)
+  }
+  for(let y=-384;y<384;y+=3){c.fillStyle='#00000022';c.fillRect(-512,y,1024,1)}
+ });
+ box(scene,carpet,0,.003,0,5.9,.005,4.59);
+ // Brass-edged ceiling coffers. The observatory's glass sits below the plaster.
+ const plaster=mat(0x261d19,.08,.84);
+ plaster.map=wall.map;
+ box(scene,plaster,0,3.54,0,9,.1,9);
+ const opal=new T.MeshBasicMaterial({color:0xe6a45e});
+ for(let i=0;i<4;i++){
+  const g=group(scene);g.rotation.y=i*Math.PI/2;g.translateZ(-4.3);
+  for(const [d,y,h,depth,m] of [
+    [.137,3.347,.253,.28,oak],[.18,3.212,.042,.38,wood],
+    [.19,3.181,.016,.41,patina],[.311,3.264,.062,.1,trim],
+    [.344,3.303,.018,.058,opal],[.421,3.388,.105,.156,oak],
+    [.499,3.346,.015,.033,gold],[.557,3.421,.104,.126,wood],
+    [.652,3.473,.042,.081,patina],[1.44,3.392,.193,.19,oak],
+    [1.44,3.298,.022,.218,trim],[1.44,3.28,.018,.16,wood],
+    [1.62,3.472,.043,.033,trim]
+  ]){
+   // Mitre both ends so the neighbouring rails meet without overlapping faces.
+   const rail=new T.BoxGeometry(8.6-2*d,h,depth),p=rail.attributes.position;
+   for(let n=0;n<p.count;n++)p.setX(n,p.getX(n)-Math.sign(p.getX(n))*p.getZ(n));
+   rail.computeVertexNormals();
+   mesh(g,rail,m,0,y,d,1,1,1)
+  }
+  for(let j=-2;j<=2;j++){
+   const x=j*.93;
+   box(g,oak,x,3.412,1,.08,.15,.78);
+   box(g,trim,x,3.334,1,.038,.009,.73)
+  }
+  if(i===2){
+   // Fanlights and tied curtain cords.
+   for(let j=-2;j<=2;j++){
+    const x=j*1.72;
+    for(const r of [.151,.704])mesh(g,new T.TorusGeometry(r,.012,5,28,Math.PI),patina,x,2.47,.085,1,1,1);
+    for(let n=-3;n<=3;n++){
+     const a=n*Math.PI/8;
+     box(g,trim,x+.426*Math.sin(a),2.47+.426*Math.cos(a),.084,.014,.55,.018).rotation.z=-a
+    }
+    box(g,patina,x,2.47,.095,.105,.105,.022).rotation.z=Math.PI/4;
+    box(g,oak,x,.232,.119,1.71,.05,.22)
+   }
+   for(const x of [-2.58,-.86,.86,2.58]){
+    for(const s of [-1,1]){
+     box(g,patina,x+s*.026,.968,.355,.009,.32,.011);
+     mesh(g,new T.CylinderGeometry(.012,.036,.109,8),trim,x+s*.026,.773,.355,1,1,1)
+    }
+   }
+  }else if(i===0){
+   for(const x of [-2.32,0,2.32]){
+    for(const s of [-1,1]){
+     const a=x+s*.51;
+     for(const sign of [-1,1]){
+      box(g,trim,a+sign*.423,.388,.545,.012,.51,.017);
+      box(g,trim,a,.388+sign*.255,.545,.858,.011,.017)
+     }
+     box(g,wood,a,.388,.55,.112,.112,.021).rotation.z=Math.PI/4;
+     box(g,patina,a,.388,.563,.069,.069,.012).rotation.z=Math.PI/4
+    }
+    box(g,wood,x,3.182,.43,2.22,.087,.33);
+    box(g,patina,x,3.132,.55,2.18,.013,.081)
+   }
+  }else{
+   // Long walnut base panels and stepped Deco surrounds behind each lamp.
+   for(const s of [-1,1])for(const bay of [2.26,3.61]){
+    const x=s*bay;
+    for(const side of [-1,1]){
+     box(g,wood,x+side*.411,.41,.074,.038,.48,.038);
+     box(g,wood,x,.41+side*.241,.074,.861,.035,.038);
+     for(let j=0;j<3;j++){
+      const dx=.274+j*.064,dy=.76+j*.088;
+      box(g,trim,x+side*dx,1.88,.038,.009,2*dy,.015);
+      for(const end of [-1,1])box(g,patina,x+side*dx/2,1.88+end*(dy+dx/2),.038,dx*Math.SQRT2,.009,.012).rotation.z=-side*end*Math.PI/4;
+     }
+    }
+   }
+  }
+ }
+ salonPendant(opal)
+}
+
+function salonPendant(opal){
+ const tau=2*Math.PI;
+ function bezel(r,y,t,m,stretch=1){
+  mesh(scene,new T.TorusGeometry(r,t,5,r>1?80:56),m,0,y,0,stretch,1,1).rotation.x=Math.PI/2
+ }
+ // Ceiling rose, radial ribs and inset perimeter.
+ for(const r of [.49,.58,2.41,2.48])bezel(r,3.456,.016,trim);
+ for(let i=0;i<32;i++){
+  const a=i*tau/32;
+  box(scene,i%4?wood:patina,1.49*Math.sin(a),3.466,1.49*Math.cos(a),i%4?.027:.05,.036,1.83).rotation.y=a
+ }
+ mesh(scene,tube,oak,0,3.237,0,.353,.108,.353);
+ bezel(.34,3.185,.018,gold);bezel(.254,3.184,.009,opal);
+ for(const [r,y,count] of [[.79,2.49,48],[.54,2.355,32]]){
+  const stretch=1.57;
+  for(const sign of [-1,1]){
+   const x=sign*r*stretch;
+   box(scene,patina,x,(3.49+y+.07)/2,0,.014,3.49-y-.07,.014);
+   for(const h of [3.195,y+.123])box(scene,gold,x,h,0,.044,.089,.044)
+  }
+  for(const dy of [-.076,.076]){
+   bezel(r,y+dy,.023,gold,stretch);
+   bezel(r,y+dy*.69,.009,trim,stretch)
+  }
+  for(let j=0;j<count;j++){
+   const a=tau*j/count,x=r*stretch*Math.cos(a),z=r*Math.sin(a);
+   const length=Math.hypot(stretch*Math.sin(a),Math.cos(a))*tau*r/count;
+   const bulb=group(scene,x,y,z);bulb.rotation.y=Math.atan2(Math.cos(a),stretch*Math.sin(a));
+   box(bulb,j%4?light:opal,0,0,0,length*.96,.137,.041);
+   box(bulb,trim,0,0,.027,.009,.148,.012);
+   if(j%4===0)box(bulb,gold,0,0,.036,.042,.042,.012).rotation.z=Math.PI/4
+  }
+ }
+}
+function salonSeal(g){
+ // A recessed enamel seal behind the original monogram.
+ mesh(g,tube,dark,0,1.984,.061,.477,.03,.477).rotation.x=Math.PI/2;
+ mesh(g,new T.TorusGeometry(.459,.009,6,64),gold,0,1.984,.078,1,1,1);
+ for(let j=-10;j<=10;j++){
+  const a=j*Math.PI/22,r=j%2?.696:.746;
+  box(g,j%2?trim:patina,(r+.59)/2*Math.sin(a),1.984+(r+.59)/2*Math.cos(a),.067,.009,r-.59,.009).rotation.z=-a
+ }
+ for(const s of [-1,1]){
+  for(let j=0;j<3;j++){
+   const x=s*(.62+.103*j);
+   box(g,trim,x,1.52,.07,.009,1.13,.013);
+   box(g,patina,x,2.105,.07,.043,.043,.014).rotation.z=Math.PI/4
+  }
+ }
 }
 // Environment layers are built once. Switching rooms keeps the same renderer and seats.
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
