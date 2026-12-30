@@ -14,15 +14,16 @@
     "not_found_handling": "404-page",
     // Without this, Cloudflare answers any path that is not a file (like /api/...) with the 404 page and never runs
     // the Worker. Only /api/* goes to the Worker first; every page and image is still served straight from assets.
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*","/games/join/*","/games/play","/games/talk","/games/profile"]
   },
   // Dragons & Ladders online rooms: one Durable Object per room (class DnlRoom, exported from site/worker.js).
   // new_sqlite_classes is the only storage kind the Workers Free plan allows.
   "durable_objects": {
-    "bindings": [{ "name": "DNL_ROOMS", "class_name": "DnlRoom" }]
+    "bindings": [{ "name":"LOUNGE", "class_name":"Lounge" }, { "name": "DNL_ROOMS", "class_name": "DnlRoom" }]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["DnlRoom"] }
+    { "tag": "v1", "new_sqlite_classes": ["DnlRoom"] },
+    { "tag":"v2", "new_sqlite_classes":["Lounge"] }
   ],
   // Nightly cleanup of accounts data (03:17 UTC): expired logins and codes, old reports, long-unused accounts.
   "triggers": { "crons": ["17 3 * * *"] },

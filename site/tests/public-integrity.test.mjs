@@ -53,7 +53,7 @@ for (const file of htmlFiles) {
 }
 
 assert.deepEqual(failures, [], failures.join('\n'));
-for (const file of ['index.html', 'about/index.html', 'games/index.html', 'projects/index.html', 'shop/index.html', 'commissions/index.html', 'contact/index.html', 'account/index.html', 'admin/index.html', 'leaderboard/index.html', 'rules/index.html', 'privacy/index.html']) {
+for (const file of ['index.html', 'about/index.html', 'games/library/index.html', 'projects/index.html', 'shop/index.html', 'commissions/index.html', 'contact/index.html', 'account/index.html', 'admin/index.html', 'leaderboard/index.html', 'rules/index.html', 'privacy/index.html']) {
   const html = fs.readFileSync(path.join(publicDir, file), 'utf8');
   assert.match(html, /id="kl-account"/, `${file}: missing account mount`);
   assert.match(html, /studio\.css/, `${file}: missing redesign stylesheet`);
@@ -62,6 +62,9 @@ assert.match(fs.readFileSync(path.join(publicDir, 'account/index.html'), 'utf8')
 assert.match(fs.readFileSync(path.join(publicDir, 'admin/index.html'), 'utf8'), /id="kl-admin-page"/);
 assert.match(fs.readFileSync(path.join(publicDir, 'leaderboard/index.html'), 'utf8'), /id="kl-leaderboard-page"/);
 
+const lounge=fs.readFileSync(routeFile('/games/'),'utf8');
+assert.ok(lounge.includes('<base href="/games/">')&&lounge.includes('src="client.js"')&&lounge.includes('/games/library/'));
+assert.ok(fs.readFileSync(routeFile('/'),'utf8').includes('href="/games/"'));
 const shop = fs.readFileSync(path.join(publicDir, 'shop/index.html'), 'utf8');
 for (const slug of JSON.parse(fs.readFileSync(path.join(publicDir, 'shop/products.json'), 'utf8')).products.filter(p=>p.buy).map(p=>new URL(p.buy).pathname.split('/l/')[1])) assert.ok(shop.includes(`data-sold-slug="${slug}"`), `missing shop sales key ${slug}`);
 
