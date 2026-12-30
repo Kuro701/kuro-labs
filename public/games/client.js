@@ -483,12 +483,20 @@ function makeSeats(chair){
   const label=document.createElement('div');label.className='identity';label.hidden=true;labels.append(label);cards.push(label)
  }
 }
+let overview=false,preferredOverview=true;
+function positionViewer(){
+ const [x,z]=loc[seat]||[2.26,0];
+ focusYaw=Math.atan2(x,z);
+ if(overview)camera.position.set(3.05*Math.sin(focusYaw),2.09,3.05*Math.cos(focusYaw));
+ else camera.position.set(x,seat<0?2.12:1.235,z)
+}
 function resize(){
  const w=world.clientWidth,h=world.clientHeight;if(!w||!h)return;
  renderer.setPixelRatio(Math.min(window.devicePixelRatio,ecoMode?1:compactScreen.matches?1.25:1.65,Math.sqrt(2350000/(w*h))));
  renderer.setSize(w,h,false);camera.aspect=w/h;
  camera.fov=T.MathUtils.clamp(2*Math.atan(Math.tan(.87)/camera.aspect)*180/Math.PI,53,82);
  if(!s||isDressing())camera.fov=isDressing()?T.MathUtils.clamp(43/camera.aspect,39,58):T.MathUtils.clamp(81/camera.aspect,46,74);
+ if(overview)camera.fov=T.MathUtils.clamp(2*Math.atan(.89/camera.aspect)*180/Math.PI,46,99);
  camera.updateProjectionMatrix();draw()
 }
 function render(){
@@ -527,7 +535,7 @@ function easeLook(now){
  pendingX-=dx;pendingY-=dy;
  if(Math.abs(pendingX)+Math.abs(pendingY)<.00025)resetMotion();else draw()
 }
-function center(){resetMotion();focusMove=null;portraitYaw=0;yaw=focusYaw;pitch=seat<0?-.47:ballotId?-.29:s?.game==='cards'?-.314:-.093;draw()}
+function center(){resetMotion();focusMove=null;portraitYaw=0;yaw=focusYaw;pitch=overview?-.34:seat<0?-.47:ballotId?-.29:s?.game==='cards'?-.314:-.093;draw()}
 function look(x,y){focusMove=null;if(isDressing()){portraitYaw-=x;draw();return}oldView=null;pendingX+=x;pendingY+=y;draw()}
 canvas.onkeydown=e=>{
  const step={ArrowLeft:[.085,0],ArrowRight:[-.085,0],ArrowDown:[0,-.065],ArrowUp:[0,.065]}[e.key];
@@ -550,10 +558,13 @@ function seatList(){
 function sync(){
  setMode();roomMode();const ids=seatList(),plan=plans[ids.length]||plans[1],me=s?s.me:0;
  const next=!s||isDressing()?-2:watching()?-1:plan[ids.indexOf(me)]??0;
- if(seat!==next||!ready){
-  const keepHeading=seat>=0&&next>=0&&ready,relative=yaw-focusYaw;
-  seat=next;const [x,z]=loc[seat]||[2.26,0];camera.position.set(x,seat<0?2.12:1.235,z);
-  focusYaw=Math.atan2(x,z);if(keepHeading){yaw=focusYaw+relative;focusMove=oldView=null}else center()
+ const wantOverview=!!s&&compactScreen.matches&&!isDressing()&&preferredOverview;
+ const changedView=wantOverview!==overview;
+ if(seat!==next||!ready||changedView){
+  overview=wantOverview;
+  const keepHeading=!changedView&&!overview&&seat>=0&&next>=0&&ready,relative=yaw-focusYaw;
+  seat=next;positionViewer();
+  if(changedView)resize();if(keepHeading){yaw=focusYaw+relative;focusMove=oldView=null}else center()
  }
  const voting=s?.phase==='vote'&&s.votes!==null;
  const heading=!s||isDressing()?(isDressing()?tr(namesOfSlots[slot]):'Kuro Lounge'):s.phase==='lobby'?(s.game==='cards'&&s.roomName||tr(venues[s.venue])):s.phase==='end'?tr('Round complete'):s.phase==='write'?tr('Slips ready')+' '+s.ready+'/'+ids.length:voting?'? '+tr('The room disagrees'):s.game==='cards'?tr('Judge')+' · '+s.names[s.turn]:s.turn===me?tr('Your turn'):s.names[s.turn];
@@ -570,7 +581,10 @@ function sync(){
  strip.innerHTML='<span>'+(isDressing()?tr('Drag to rotate the model.'):instructions())+'</span>';
  canvas.setAttribute('aria-label',instructions());
  if(s&&wide()&&document.fullscreenEnabled)control(strip,document.fullscreenElement?words('Window','Okno','Okno'):words('Fullscreen','Cel\u00e1 obrazovka','Cel\u00e1 obrazovka'),()=>document.fullscreenElement?document.exitFullscreen():fullscreen());
- if(s&&!isDressing()&&s.phase==='lobby')control(strip,tr('Scenery'),()=>{const stars=s.venue==='stars',fire=s.venue==='ember';yaw=fire?Math.PI/2:Math.PI;pitch=stars?.59:fire?-.12:0;draw()});
+ if(s&&compactScreen.matches&&!isDressing()){
+  control(strip,overview?words('Seat view','Ze sedadla','Zo sedadla'):words('Whole table','Cel\u00fd st\u016fl','Cel\u00fd st\u00f4l'),()=>{preferredOverview=!overview;sync()}).id='phoneCamera';
+ }
+ if(s&&!isDressing()&&s.phase==='lobby'&&!compactScreen.matches)control(strip,tr('Scenery'),()=>{const stars=s.venue==='stars',fire=s.venue==='ember';yaw=fire?Math.PI/2:Math.PI;pitch=stars?.59:fire?-.12:0;draw()});
  if(s?.ids.length>6)control(strip,words('Other seats','Dal\u0161\u00ed m\u00edsta','\u010eal\u0161ie miesta')+' '+(seatPage+1)+'/'+Math.ceil((s.ids.length-(watching()?0:1))/(watching()?6:5)),()=>{seatPage++;sync()});
  if(s&&wide()&&s.phase==='lobby'&&s.game==='cards'&&s.host===s.me)control(strip,words('Room settings','Nastaven\u00ed hry','Nastavenia hry'),editTable);
  if(s&&wide()&&s.phase==='lobby'&&s.host===s.me&&s.game!=='social'&&s.ids.length>=(s.game==='cards'?3:2)){
@@ -589,9 +603,9 @@ function sync(){
   el.classList.toggle('on',!!active);
   el.classList.toggle('long',!!text&&text.length>12);
   const b=control(strip,name,()=>{
-   resetMotion();focusMove=null;const v=g.position.clone().sub(camera.position);yaw=Math.atan2(-v.x,-v.z);pitch=seat<0?-Math.atan2(.89,v.length()):-.055;draw()
+   resetMotion();focusMove=null;const v=g.position.clone().sub(camera.position);yaw=Math.atan2(-v.x,-v.z);pitch=seat<0||overview?-Math.atan2(.89,v.length()):-.055;draw()
   });
-  b.title=tr('Look at')+' '+name;b.classList.toggle('current',!!active)
+  b.classList.add('lookPlayer');b.title=tr('Look at')+' '+name;b.classList.toggle('current',!!active)
  });
  const myGame=(s?s.game:page==='create'?featuredGame:null)==='cards'&&!isDressing();
 
@@ -1668,7 +1682,7 @@ function updateBallot(){
    pressed=null;rise=0;
    focusMove=null;
    console3D.rotation.y=focusYaw;
-   const near=camera.position.clone().add(new T.Vector3(0,0,seat%3?-.795:-.737).applyAxisAngle(new T.Vector3(0,1,0),focusYaw));
+   const near=new T.Vector3(loc[seat][0],1.235,loc[seat][1]).add(new T.Vector3(0,0,seat%3?-.795:-.737).applyAxisAngle(new T.Vector3(0,1,0),focusYaw));
    console3D.position.set(near.x,.755,near.z);
    hand.userData.suit.color.set(catalog.coat[s.looks[s.me]?.coat||0][1]);
   }else if(!s||seat<0||oldView?.seat!==seat){
