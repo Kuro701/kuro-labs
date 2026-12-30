@@ -16,9 +16,12 @@ const box=(...a)=>mesh(a.shift(),block,...a),orb=(...a)=>mesh(a.shift(),ball,...
 const group=(parent,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g};
 let loungeBadge,renderer,focusYaw=0,yaw=0,pitch=-.19,frame=0,seat=-1,drag,ready=false;
 const draw=()=>{if(!frame&&ready)frame=requestAnimationFrame(render)};
+let loadingMaps=0,sceneVisible=false;
+function mapFinished(){loadingMaps--;draw()}
 const textureLoader=new T.TextureLoader();
 function load(url,linear=false){
- const tex=textureLoader.load(url,draw,undefined,e=>console.error('Texture failed',url));
+ loadingMaps++;
+ const tex=textureLoader.load(url,mapFinished,undefined,()=>{console.error('Texture failed',url);mapFinished()});
  tex.colorSpace=linear?T.NoColorSpace:T.SRGBColorSpace;tex.anisotropy=4;return tex
 }
 // Planar artwork on the actual recessed stone. Keep the GLB and marble UVs intact.
@@ -505,6 +508,12 @@ function resize(){
 function render(){
  frame=0;easeLook(performance.now());animateConsole(performance.now());camera.rotation.set(pitch,yaw,0,'YXZ');moveScene();animatePeers(performance.now());camera.updateMatrixWorld();
  animateLectern(performance.now());highlightKeys();aimRack();polish?.();renderer.render(scene,camera);
+ if(!sceneVisible&&loadingMaps===0){
+  sceneVisible=true;
+  document.body.dataset.scene='visible';
+  $('#load').hidden=true;
+  document.body.dataset.ready='true'
+ }
  const w=world.clientWidth,h=world.clientHeight,boxes=[];
  for(const [i,el] of cards.entries()){
   if(!people[i].visible){el.hidden=true;continue}
@@ -646,11 +655,9 @@ async function start(){
  for(const r of [.166,.173,.224]){const rim=mesh(badge,new T.TorusGeometry(r,.0015,5,80),patina,0,.0056,0,1,1,1);rim.rotation.x=Math.PI/2}const emblem=mesh(badge,new T.PlaneGeometry(),new T.MeshBasicMaterial({map:load('mark.svg'),transparent:true}),0,.006,0,.24,.26,1);
  emblem.rotation.order='YXZ';emblem.rotation.x=-Math.PI/2;emblem.rotation.y=Math.PI/2;
  makeSeats(chair);reflectiveStone();initTablePlay();sync();ready=true;resize();
- $('#load').hidden=true;
  window.addEventListener('klQuality',resize);new ResizeObserver(resize).observe(world);
  new MutationObserver(sync).observe(root,{childList:true});
  canvas.addEventListener('webglcontextrestored',draw);
- document.body.dataset.ready='true'
 }
 // Ease jacket, shirt and lapel panels around the same chest profile.
 // Strip sections are ordered from bottom to top, independent of lapel side.
@@ -2092,4 +2099,4 @@ function syncOtherHands(d){
   }
  }
 }
-start().catch(e=>{console.error(e);document.body.classList.remove('immersive','wide');notice('3D unavailable. Using the classic view.')})
+start().catch(e=>{console.error(e);window.classicLounge()})
