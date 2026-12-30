@@ -485,7 +485,7 @@ function makeSeats(chair){
 }
 function resize(){
  const w=world.clientWidth,h=world.clientHeight;if(!w||!h)return;
- renderer.setPixelRatio(Math.min(window.devicePixelRatio,ecoMode?1:1.65,Math.sqrt(2350000/(w*h))));
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio,ecoMode?1:compactScreen.matches?1.25:1.65,Math.sqrt(2350000/(w*h))));
  renderer.setSize(w,h,false);camera.aspect=w/h;
  camera.fov=T.MathUtils.clamp(2*Math.atan(Math.tan(.87)/camera.aspect)*180/Math.PI,53,82);
  if(!s||isDressing())camera.fov=isDressing()?T.MathUtils.clamp(43/camera.aspect,39,58):T.MathUtils.clamp(81/camera.aspect,46,74);
@@ -566,7 +566,7 @@ function sync(){
   select.onchange=()=>{const source=$('#language');source.value=select.value;source.dispatchEvent(new Event('change'))};
   info.append(menu)
  }
- if(s)control(info,document.body.classList.contains('wide')?tr('Controls'):tr('Full view'),()=>{if(!wide())fullscreen();document.body.classList.toggle('wide');sync()});
+ if(s&&!compactScreen.matches)control(info,document.body.classList.contains('wide')?tr('Controls'):tr('Full view'),()=>{if(!wide())fullscreen();document.body.classList.toggle('wide');sync()});
  strip.innerHTML='<span>'+(isDressing()?tr('Drag to rotate the model.'):instructions())+'</span>';
  canvas.setAttribute('aria-label',instructions());
  if(s&&wide()&&document.fullscreenEnabled)control(strip,document.fullscreenElement?words('Window','Okno','Okno'):words('Fullscreen','Cel\u00e1 obrazovka','Cel\u00e1 obrazovka'),()=>document.fullscreenElement?document.exitFullscreen():fullscreen());
@@ -641,7 +641,7 @@ async function start(){
  for(const r of [.166,.173,.224]){const rim=mesh(badge,new T.TorusGeometry(r,.0015,5,80),patina,0,.0056,0,1,1,1);rim.rotation.x=Math.PI/2}const emblem=mesh(badge,new T.PlaneGeometry(),new T.MeshBasicMaterial({map:load('mark.svg'),transparent:true}),0,.006,0,.24,.26,1);
  emblem.rotation.order='YXZ';emblem.rotation.x=-Math.PI/2;emblem.rotation.y=Math.PI/2;
  makeSeats(chair);reflectiveStone();initTablePlay();sync();ready=true;resize();
- window.addEventListener('klQuality',resize);new ResizeObserver(resize).observe(world);
+ compactScreen.addEventListener('change',sync);window.addEventListener('klQuality',resize);new ResizeObserver(resize).observe(world);
  new MutationObserver(sync).observe(root,{childList:true});
  canvas.addEventListener('webglcontextrestored',draw);
 }
@@ -2062,6 +2062,7 @@ const words=(en,cs,sk)=>({en,cs,sk})[lang];
 const mouseLook=()=>s&&wide()&&!isDressing()&&matchMedia('(any-pointer:fine)').matches&&canvas.requestPointerLock;
 const releaseLook=()=>{if(locked())document.exitPointerLock()};
 function fullscreen(){
+ if(compactScreen.matches)return;
  if(!document.fullscreenElement&&document.fullscreenEnabled)
   document.documentElement.requestFullscreen().catch(()=>{});
 }
@@ -2074,7 +2075,7 @@ function roomMode(){
  const id=s?s.code+'/'+s.me:'';
  if(id!==roomView){
   releaseLook();roomView=id;viewPhase='';
-  document.body.classList.toggle('wide',!!s);
+  document.body.classList.toggle('wide',!!s&&!compactScreen.matches);
   if(!s&&document.fullscreenElement===document.documentElement)document.exitFullscreen().catch(()=>{});
  }
  document.body.classList.toggle('seatActions',!!s&&!watching()&&(
@@ -2085,7 +2086,7 @@ function roomMode(){
  if(viewPhase!==phase){
   viewPhase=phase;
   if(s&&['write','turn','answer','end','roll','judge','lobby'].includes(s.phase))releaseLook();
-  if(s&&['submit','vote'].includes(s.phase))document.body.classList.add('wide');
+  if(s&&!compactScreen.matches&&['submit','vote'].includes(s.phase))document.body.classList.add('wide');
  }
  if(!s||!wide()||isDressing())releaseLook();
  if(!s){canvas.classList.remove('overCard');rackPoint=null}
