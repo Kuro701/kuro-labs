@@ -535,7 +535,7 @@ function easeLook(now){
  pendingX-=dx;pendingY-=dy;
  if(Math.abs(pendingX)+Math.abs(pendingY)<.00025)resetMotion();else draw()
 }
-function center(){resetMotion();focusMove=null;portraitYaw=0;yaw=focusYaw;pitch=overview?-.34:seat<0?-.47:ballotId?-.29:s?.game==='cards'?-.314:-.093;draw()}
+function center(){resetPhoneZoom();resetMotion();focusMove=null;portraitYaw=0;yaw=focusYaw;pitch=overview?-.34:seat<0?-.47:ballotId?-.29:s?.game==='cards'?-.314:-.093;draw()}
 function look(x,y){focusMove=null;if(isDressing()){portraitYaw-=x;draw();return}oldView=null;pendingX+=x;pendingY+=y;draw()}
 canvas.onkeydown=e=>{
  const step={ArrowLeft:[.085,0],ArrowRight:[-.085,0],ArrowDown:[0,-.065],ArrowUp:[0,.065]}[e.key];
@@ -556,6 +556,7 @@ function seatList(){
  return (watching()?[]:[s.me]).concat(others.slice(seatPage*width,(seatPage+1)*width))
 }
 function sync(){
+ if(!s||!compactScreen.matches||isDressing())resetPhoneZoom();
  setMode();roomMode();const ids=seatList(),plan=plans[ids.length]||plans[1],me=s?s.me:0;
  const next=!s||isDressing()?-2:watching()?-1:plan[ids.indexOf(me)]??0;
  const wantOverview=!!s&&compactScreen.matches&&!isDressing()&&preferredOverview;
@@ -582,6 +583,9 @@ function sync(){
  canvas.setAttribute('aria-label',instructions());
  if(s&&wide()&&document.fullscreenEnabled)control(strip,document.fullscreenElement?words('Window','Okno','Okno'):words('Fullscreen','Cel\u00e1 obrazovka','Cel\u00e1 obrazovka'),()=>document.fullscreenElement?document.exitFullscreen():fullscreen());
  if(s&&compactScreen.matches&&!isDressing()){
+  const zoom=control(strip,zoomLabel(),center);
+  zoom.id='phoneZoom';zoom.title=tr('Center view');
+  zoom.setAttribute('aria-label',zoomLabel()+' '+zoom.title);
   control(strip,overview?words('Seat view','Ze sedadla','Zo sedadla'):words('Whole table','Cel\u00fd st\u016fl','Cel\u00fd st\u00f4l'),()=>{preferredOverview=!overview;sync()}).id='phoneCamera';
  }
  if(s&&!isDressing()&&s.phase==='lobby'&&!compactScreen.matches)control(strip,tr('Scenery'),()=>{const stars=s.venue==='stars',fire=s.venue==='ember';yaw=fire?Math.PI/2:Math.PI;pitch=stars?.59:fire?-.12:0;draw()});
@@ -2186,6 +2190,74 @@ function selectAtCenter(){
  const target=document.elementFromPoint(b.left+b.width/2,b.top+b.height/2)?.closest('#myTable button');
  if(target){releaseLook();target.click()}
 }
+// Pinch belongs to the canvas only. Capture before the rack and voting handlers.
+const fingers=new Map();
+let pinch=null;
+function zoomLabel(){return Math.round(camera.zoom*100)+'%'}
+function setPhoneZoom(value){
+ camera.zoom=T.MathUtils.clamp(value,.75,3);
+ camera.updateProjectionMatrix();
+ const button=$('#phoneZoom');
+ if(button){
+  button.textContent=zoomLabel();
+  button.setAttribute('aria-label',zoomLabel()+' '+button.title)
+ }
+ draw()
+}
+function resetPhoneZoom(){
+ fingers.clear();pinch=null;
+ if(camera.zoom!==1)setPhoneZoom(1)
+}
+function cancelTouch(){
+ fingers.clear();pinch=null;
+ tap=drag=down=aim=rackPoint=null;
+ resetMotion();draw()
+}
+function pinchSpan(){
+ const [a,b]=fingers.values();
+ return Math.max(12,Math.hypot(a.x-b.x,a.y-b.y))
+}
+function onPinch(e){
+ if(e.pointerType!=='touch')return;
+ const id=e.pointerId;
+ if(e.type==='pointerdown'){
+  if(!s||!ready||!compactScreen.matches||isDressing())return;
+  fingers.set(id,{x:e.clientX,y:e.clientY});
+  canvas.setPointerCapture(id);
+  if(fingers.size===2){
+   tap=drag=down=aim=rackPoint=null;
+   resetMotion();focusMove=null;
+   const [a,b]=fingers.values(),rect=canvas.getBoundingClientRect();
+   const unit=Math.tan(camera.fov*Math.PI/360)/rect.height;
+   pinch={span:pinchSpan(),zoom:camera.zoom,yaw,pitch,
+    x:(a.x+b.x-2*rect.left-rect.width)*unit,
+    y:(2*rect.top+rect.height-a.y-b.y)*unit};
+   draw()
+  }
+ }
+ if(!fingers.has(id))return;
+ if(pinch){
+  e.stopImmediatePropagation();
+  if(e.cancelable)e.preventDefault();
+  if(e.type==='pointermove'&&fingers.size===2){
+   fingers.set(id,{x:e.clientX,y:e.clientY});
+   setPhoneZoom(pinch.zoom*pinchSpan()/pinch.span);
+   // Keep the content near the initial midpoint in view as the lens changes.
+   const delta=v=>Math.atan(v/pinch.zoom)-Math.atan(v/camera.zoom);
+   yaw=pinch.yaw-delta(pinch.x);
+   pitch=T.MathUtils.clamp(pinch.pitch+delta(pinch.y),-1.25,1.12)
+  }
+ }
+ if(e.type==='pointerup'||e.type==='pointercancel'||e.type==='lostpointercapture'){
+  fingers.delete(id);
+  // Suppress the remaining finger until the whole gesture ends.
+  if(!fingers.size)pinch=null;
+  else if(fingers.size===2)pinch={...pinch,span:pinchSpan(),zoom:camera.zoom,yaw,pitch}
+ }
+}
+for(const type of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])
+ canvas.addEventListener(type,onPinch,{capture:true,passive:false});
+window.addEventListener('blur',()=>{if(fingers.size)cancelTouch()});
 canvas.onpointerdown=e=>{
  if(!e.isPrimary)return;
  if(e.button===2||handOpen)return
@@ -2197,7 +2269,7 @@ canvas.onpointermove=e=>{
  if(locked()||!e.isPrimary)return;
  if(faces.length){rackPoint=pointerPoint(e);draw()}
  if(!drag)return;
- const k=2.6/Math.min(700,world.clientWidth);
+ const k=2.6/Math.min(700,world.clientWidth)/camera.zoom;
  look((drag[0]-e.clientX)*k,(drag[1]-e.clientY)*k);drag=[e.clientX,e.clientY]
 };
 canvas.onpointerleave=()=>{rackPoint=null;draw()};
