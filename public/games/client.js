@@ -579,6 +579,7 @@ function sync(){
  updateBallot();draw();
  camera.rotation.set(pitch,yaw,0,'YXZ');camera.updateMatrixWorld();
  syncRack(myGame&&(example||s?.table),example);
+ if(handRoot)strip.firstElementChild.textContent=instructions();
  paintMytheder(id=>{
   if(id?.face!==undefined&&faces[id.face]){
    const p=faces[id.face].getWorldPosition(new T.Vector3()).project(camera);
@@ -1783,11 +1784,12 @@ function roomMode(){
  if(!s){canvas.classList.remove('overCard');rackPoint=null}
 }
 function grab(){
- if(!mouseLook()||locked()||document.querySelector('dialog[open]'))return;
+ if(handOpen||!mouseLook()||locked()||document.querySelector('dialog[open]'))return;
  canvas.focus({preventScroll:true});
  try{canvas.requestPointerLock()?.catch(()=>{})}catch{}
 }
 function instructions(){
+ if(handRoot)return words('Right click: hand  /  LMB: select  /  Tab: cursor','Prav\u00e9: karty  /  Lev\u00e9: vybrat  /  Tab: kurzor','Prav\u00e9: karty  /  \u013dav\u00e9: vybra\u0165  /  Tab: kurzor');
  return locked()?words('LMB · Select   /   Right click or Tab · Cursor','LTM · Vybrat   /   Pravé tlačítko nebo Tab · Kurzor','ĽTM · Vybrať   /   Pravé tlačidlo alebo Tab · Kurzor'):
  mouseLook()?words('Click the table to look around','Klikni na stůl pro rozhlížení','Klikni na stôl pre rozhliadnutie'):tr('Drag to look around')
 }
@@ -1801,7 +1803,42 @@ document.addEventListener('pointerlockchange',()=>{
 document.addEventListener('mousemove',e=>{
  if(locked()){look(-e.movementX*.0021,-e.movementY*.0021);aim=mid}
 });
-canvas.addEventListener('contextmenu',e=>{if(wide()){e.preventDefault();releaseLook()}});
+let handOpen=false,resumeAim=false,readingDeal='';
+function showHand(open,restore=false){
+ if(open===handOpen||open&&!handRoot)return;
+ handOpen=open;
+ if(open){
+  resumeAim=locked();releaseLook();rackPoint=tap=drag=null;
+  document.body.classList.remove('myChatOpen');
+  $('#myChatToggle')?.setAttribute('aria-expanded','false');
+ }
+ world.classList.toggle('readHand',open);
+ for(const face of faces)face.parent.visible=!open;
+ if(open&&!reduced.matches)$('#myTable .myFan')?.animate([
+  {transform:'translateY(38%) scale(.48)',opacity:.15},{transform:'none',opacity:1}
+ ],{duration:245,easing:'cubic-bezier(.2,.8,.25,1)'});
+ if(!open&&restore&&resumeAim)grab();
+ draw()
+}
+world.addEventListener('contextmenu',e=>{if(wide())e.preventDefault()});
+world.addEventListener('mousedown',e=>{
+ if(e.button!==2||!wide())return;
+ e.preventDefault();
+ if(handRoot&&!$('#myTable .myReading'))showHand(!handOpen,true);
+ else releaseLook()
+},true);
+document.addEventListener('keydown',e=>{
+ if(handOpen&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();showHand(false)}
+},true);
+world.addEventListener('click',e=>{
+ if(handOpen&&e.target.closest('.myAction button,#info button'))showHand(false)
+},true);
+function seatRail(parent,index){
+ // The inset is a capsule with 0.536 m radius and a 1.2 m straight section.
+ const [x,z]=loc[index],rail=group(parent,Math.sign(x)*(z?.42:.895),.752,Math.sign(z)*.42);
+ rail.rotation.y=z?(z>0?0:Math.PI):Math.atan2(x,z);
+ return rail
+}
 document.addEventListener('keydown',e=>{
  if(e.key==='Tab'&&locked()){e.preventDefault();releaseLook()}
  if(locked()&&e.key==='Enter'&&!e.repeat)$('#myTable .myAction button')?.click()
@@ -1811,7 +1848,7 @@ function pointerPoint(e){
  return {x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height}
 }
 function rackHit(pt){
- if(!handRoot||!pt||!wide())return;
+ if(handOpen||!handRoot||!pt||!wide())return;
  ray.setFromCamera({x:pt.x*2-1,y:1-pt.y*2},camera);
  return ray.intersectObjects(faces,false)[0]?.object
 }
@@ -1826,7 +1863,7 @@ function selectAtCenter(){
 }
 canvas.onpointerdown=e=>{
  if(!e.isPrimary)return;
- if(e.button===2){releaseLook();return}
+ if(e.button===2||handOpen)return
  if(e.button!==0)return;
  if(locked()){selectAtCenter();return}
  tap=[e.clientX,e.clientY];drag=[...tap];canvas.setPointerCapture(e.pointerId);canvas.focus({preventScroll:true})
@@ -1873,7 +1910,10 @@ function syncRack(d,example){
  const own=wide()&&seat>=0&&d?.hand?.length&&!isDressing();
  const sel=example?d.picks:picks;
  const key=own?[seat,lang,d.hand.join(','),sel.join(','),s.ids.join(',')].join('/'):'';
+ const deal=own?[s.code,s.match,s.deal,example?.number,example?.step||s.phase,d.submitted].join('/'):'';
+ if(deal!==readingDeal){showHand(false);readingDeal=deal}
  world.classList.toggle('hasRack',!!key);
+ if(key&&!$('#handToggle'))control(strip,words('Hand','Karty','Karty'),()=>showHand(!handOpen,true)).id='handToggle';
  if(locked()&&(example?.step==='judge'||own&&sel.length===d.count&&sel.length))releaseLook();
  if(key===rackKey)return;
  if(locked())aim=mid;
@@ -1884,8 +1924,7 @@ function syncRack(d,example){
  handRoot=hotCard=null;faces=[];caption.textContent='';
  if(!key)return;
  handRoot=group(scene);
- const [x,z]=loc[seat],rail=group(handRoot,z?Math.sign(x)*.445:Math.sign(x)*.982,.76,z?Math.sign(z)*.435:0);
- rail.rotation.y=z?(z>0?0:Math.PI):focusYaw;
+ const rail=seatRail(handRoot,seat);
  box(rail,ink,0,.012,0,.731,.023,.078);
  box(rail,burnished,0,.024,0,.732,.004,.079);
  box(rail,wood,0,.034,.022,.718,.018,.022);
@@ -1898,7 +1937,7 @@ function syncRack(d,example){
  d.hand.forEach((id,i)=>{
   const order=sel.indexOf(id)+1,word=deckText(deck.white[id]);
   const slot=group(rail,(i-(d.hand.length-1)/2)*.070,.085+(order?.019:0),-.006);
-  slot.rotation.x=-.30;
+  slot.rotation.x=-.30;slot.visible=!handOpen;
   const edge=box(slot,order?light:trim,0,0,0,.068,.111,.002);
   const face=panel(slot,flatMap(rackArt(word,i+1,order)),0,0,.0013,.065,.108);
   face.userData={id,word,edge,order};faces.push(face)
@@ -1942,8 +1981,7 @@ function syncOtherHands(d){
  distantHands.add(backs);
  let n=0;
  for(const index of occupied){
-  const [x,z]=loc[index],rail=group(distantHands,z?Math.sign(x)*.445:Math.sign(x)*.982,.76,z?Math.sign(z)*.435:0);
-  rail.rotation.y=z?(z>0?0:Math.PI):Math.atan2(x,z);
+  const rail=seatRail(distantHands,index);
   box(rail,ink,0,.02,0,.731,.04,.078);box(rail,burnished,0,.041,0,.735,.005,.081);
   rail.updateMatrix();
   for(let i=0;i<10;i++){
